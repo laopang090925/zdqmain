@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巴士定制系统 · Custom Bus Platform</title>
+<style>
+  @font-face { font-family: 'Geist Mono'; src: local('Menlo'); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .mono { font-family: "SF Mono", "Geist Mono", Menlo, monospace; }
+  a, button { font-family: inherit; }
+  button { cursor: pointer; border: none; }
+
+  /* Nav */
+  nav.topnav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; height: 64px;
+    background: rgba(0,0,0,0.88); backdrop-filter: blur(12px);
+    border-bottom: 1px solid #ffffff12;
+  }
+  .nav-left { display: flex; align-items: center; gap: 12px; }
+  .logo-box {
+    width: 28px; height: 28px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    background: #0070f3; box-shadow: 0 0 12px #0070f340;
+  }
+  .nav-title { color: #ededed; font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .nav-tag {
+    display: none; padding: 2px 8px; border-radius: 4px; font-size: 10px;
+    text-transform: uppercase; color: #888; background: #1a1a1a; box-shadow: 0 0 0 1px #ffffff15;
+  }
+  .nav-right { display: flex; align-items: center; gap: 16px; }
+  .nav-help { display: none; color: #888; font-size: 14px; cursor: pointer; }
+  .login-btn {
+    padding: 6px 16px; border-radius: 6px; font-weight: 500;
+    background: #ededed; color: #000; font-size: 13px; transition: opacity .15s;
+  }
+  .login-btn:hover { opacity: .8; }
+
+  @media (min-width: 640px) {
+    .nav-tag, .nav-help { display: inline-block; }
+  }
+
+  /* Hero */
+  .hero { padding: 128px 24px 48px; max-width: 860px; margin: 0 auto; text-align: center; }
+  .hero-tag {
+    display: inline-block; margin-bottom: 20px; padding: 4px 12px; border-radius: 999px;
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.15em;
+    color: #888; background: #1a1a1a; box-shadow: 0 0 0 1px #ffffff15;
+  }
+  .hero h1 {
+    margin-bottom: 20px; font-size: clamp(32px, 5vw, 52px); font-weight: 600;
+    color: #ededed; letter-spacing: -2.4px; line-height: 1.05;
+  }
+  .hero p { font-size: 17px; color: #a1a1a1; max-width: 520px; margin: 0 auto; line-height: 1.65; }
+
+  /* Type selector */
+  .type-section { padding: 0 24px 32px; max-width: 1100px; margin: 0 auto; }
+  .type-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (min-width: 640px) { .type-grid { grid-template-columns: repeat(4, 1fr); } }
+
+  .type-card {
+    position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+    padding: 16px; border-radius: 12px; text-align: left; background: #0a0a0a;
+    box-shadow: 0 0 0 1px #ffffff18; transition: box-shadow .18s, background .18s;
+  }
+  .type-card.active { background: #111; }
+  .type-badge {
+    position: absolute; top: 12px; right: 12px; padding: 2px 6px; border-radius: 4px;
+    font-size: 9px; font-weight: 600;
+  }
+  .type-icon-box {
+    width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    background: #1a1a1a;
+  }
+  .type-icon-box svg { width: 16px; height: 16px; color: #888; }
+  .type-label-en {
+    margin-bottom: 2px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: #888;
+  }
+  .type-label { color: #a1a1a1; font-size: 14px; font-weight: 500; }
+
+  /* Main content */
+  .main-section { padding: 0 24px 80px; max-width: 1100px; margin: 0 auto; }
+  .main-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .main-grid { grid-template-columns: minmax(0, 1fr) 340px; } }
+
+  .left-col { display: flex; flex-direction: column; gap: 20px; }
+
+  .card { border-radius: 12px; background: #0a0a0a; box-shadow: 0 0 0 1px #ffffff18; }
+  .diagram-card { padding: 24px; position: relative; overflow: hidden; }
+  .diagram-head { display: flex; align-items: center; justify-content: between; justify-content: space-between; margin-bottom: 20px; }
+  .diagram-head-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; }
+  .diagram-head h2 { color: #ededed; font-size: 20px; font-weight: 600; letter-spacing: -0.6px; margin-top: 3px; }
+  .diagram-view-pill {
+    padding: 6px 12px; border-radius: 8px; font-size: 10px;
+  }
+  .svg-frame {
+    border-radius: 12px; position: relative; overflow: hidden; background: #050505;
+    box-shadow: 0 0 0 1px #ffffff0e; padding: 28px 16px 20px;
+  }
+  .svg-grid-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(#ffffff05 1px, transparent 1px), linear-gradient(90deg, #ffffff05 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .corner-label { position: absolute; font-size: 9px; color: #ffffff20; }
+  .corner-tl { top: 12px; left: 12px; }
+  .corner-tr { top: 12px; right: 12px; }
+  .svg-stage { height: 220px; position: relative; z-index: 1; }
+  .svg-stage svg { width: 100%; height: 100%; }
+  .diagram-tagline { margin-top: 16px; font-size: 14px; color: #a1a1a1; line-height: 1.65; }
+
+  .section-card { padding: 20px; }
+  .section-title { margin-bottom: 16px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #888; }
+
+  .specs-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .spec-item { padding: 12px 16px; border-radius: 8px; background: #111; box-shadow: 0 0 0 1px #ffffff10; }
+  .spec-label { margin-bottom: 4px; font-size: 10px; color: #888; }
+  .spec-value { font-size: 14px; font-weight: 500; color: #ededed; }
+
+  .features-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .feature-chip {
+    display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; font-size: 13px;
+  }
+  .feature-dot { width: 4px; height: 4px; border-radius: 999px; display: inline-block; }
+
+  /* Sidebar */
+  .right-col { display: flex; flex-direction: column; gap: 16px; }
+  .cta-card { padding: 20px; position: sticky; top: 80px; }
+  .price-box { border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  .price-row { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 12px; }
+  .price-row-label { color: #a1a1a1; font-size: 12px; }
+  .price-value { font-size: 26px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .price-suffix { color: #888; font-size: 12px; }
+  .price-features { display: flex; flex-direction: column; gap: 6px; }
+  .price-feature-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #a1a1a1; }
+  .price-feature-item svg { width: 11px; height: 11px; }
+
+  .btn-primary {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 0; border-radius: 8px; font-weight: 600; font-size: 14px; transition: opacity .15s;
+  }
+  .btn-primary:hover { opacity: .9; }
+  .btn-primary svg { width: 14px; height: 14px; }
+  .btn-secondary {
+    width: 100%; margin-top: 8px; padding: 10px 0; border-radius: 8px;
+    background: transparent; box-shadow: 0 0 0 1px #ffffff18; color: #888; font-size: 13px; transition: opacity .15s;
+  }
+  .btn-secondary:hover { opacity: .7; }
+
+  .trust-bar {
+    margin-top: 16px; padding-top: 16px; border-top: 1px solid #ffffff10;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .avatar-stack { display: flex; flex-shrink: 0; }
+  .avatar-stack span {
+    width: 20px; height: 20px; border-radius: 999px; border: 1px solid #000; display: inline-block; margin-left: -6px;
+  }
+  .avatar-stack span:first-child { margin-left: 0; }
+  .trust-text { color: #a1a1a1; font-size: 11px; }
+  .trust-text strong { color: #ededed; font-weight: 500; }
+  .stars { display: flex; align-items: center; gap: 2px; margin-top: 2px; }
+  .stars svg { width: 8px; height: 8px; }
+  .stars span { margin-left: 4px; color: #888; font-size: 10px; }
+
+  .mini-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .mini-card { border-radius: 8px; padding: 12px; background: #0a0a0a; box-shadow: 0 0 0 1px #ffffff12; }
+  .mini-card svg { width: 13px; height: 13px; margin-bottom: 6px; }
+  .mini-label { font-size: 12px; font-weight: 500; color: #ededed; }
+  .mini-desc { font-size: 11px; color: #888; }
+
+  /* Footer */
+  footer {
+    padding: 24px; border-top: 1px solid #ffffff10;
+  }
+  .footer-inner {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 16px;
+    max-width: 1100px; margin: 0 auto;
+  }
+  @media (min-width: 640px) { .footer-inner { flex-direction: row; } }
+  .footer-logo { display: flex; align-items: center; gap: 8px; }
+  .footer-logo-box { width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; background: #0070f3; }
+  .footer-logo-box svg { width: 10px; height: 10px; color: #fff; }
+  .footer-brand { color: #888; font-size: 13px; }
+  .footer-links { display: flex; align-items: center; gap: 20px; }
+  .footer-links span { color: #888; font-size: 12px; opacity: .7; cursor: pointer; transition: opacity .15s; }
+  .footer-links span:hover { opacity: 1; }
+  .footer-version { font-size: 11px; color: #444; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    position: relative; width: 100%; max-width: 520px; margin: 0 16px; border-radius: 12px; overflow: hidden;
+    background: #0a0a0a; box-shadow: 0 0 0 1px #ffffff25, 0 24px 64px #00000080;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px; border-bottom: 1px solid #ffffff15;
+  }
+  .modal-eyebrow { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; }
+  .modal-title { margin-top: 2px; color: #ededed; font-size: 18px; font-weight: 600; letter-spacing: -0.5px; }
+  .modal-close {
+    width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px;
+    background: #1a1a1a; color: #888; transition: opacity .15s;
+  }
+  .modal-close:hover { opacity: .6; }
+  .modal-close svg { width: 15px; height: 15px; }
+
+  .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+  .field-label {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.1em; color: #888;
+  }
+  .field-label svg { width: 11px; height: 11px; }
+
+  .route-list { display: flex; flex-direction: column; gap: 8px; }
+  .route-btn {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-radius: 8px; text-align: left; transition: all .15s;
+    background: transparent; box-shadow: 0 0 0 1px #ffffff15; color: #a1a1a1; font-size: 14px;
+  }
+  .route-btn.active { background: #111; color: #ededed; }
+  .route-dot { width: 8px; height: 8px; border-radius: 999px; }
+
+  .form-grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .date-input {
+    width: 100%; padding: 10px 12px; border-radius: 8px; outline: none; font-size: 14px;
+    background: #1a1a1a; box-shadow: 0 0 0 1px #ffffff15; color: #ededed; color-scheme: dark; border: none;
+  }
+  .passenger-row { display: flex; align-items: center; gap: 8px; }
+  .pax-btn {
+    width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; background: #1a1a1a; box-shadow: 0 0 0 1px #ffffff15; color: #ededed; transition: opacity .15s;
+  }
+  .pax-btn:hover { opacity: .7; }
+  .pax-count { flex: 1; text-align: center; font-size: 14px; color: #ededed; }
+
+  .class-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .class-btn {
+    padding: 12px; border-radius: 8px; text-align: center; transition: all .15s;
+    background: transparent; box-shadow: 0 0 0 1px #ffffff15;
+  }
+  .class-btn.active { background: #111; }
+  .class-name { margin-bottom: 4px; font-size: 12px; color: #888; }
+  .class-price { font-size: 14px; font-weight: 600; color: #ededed; }
+
+  .total-row {
+    display: flex; align-items: center; justify-content: space-between; padding-top: 8px;
+    border-top: 1px solid #ffffff10;
+  }
+  .total-label { font-size: 12px; color: #888; }
+  .total-value { font-size: 20px; font-weight: 600; color: #ededed; letter-spacing: -0.5px; }
+  .confirm-btn {
+    display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 8px;
+    font-size: 14px; font-weight: 500; transition: all .15s;
+  }
+  .confirm-btn:hover { opacity: .9; }
+  .confirm-btn:disabled { opacity: .3; cursor: not-allowed; }
+  .confirm-btn svg { width: 14px; height: 14px; }
+
+  .pay-summary { border-radius: 8px; padding: 12px 16px; background: #111; box-shadow: 0 0 0 1px #ffffff15; }
+  .pay-summary-row { display: flex; justify-content: space-between; align-items: flex-start; font-size: 14px; }
+  .pay-summary-left { color: #a1a1a1; }
+  .pay-summary-meta { margin-top: 4px; font-size: 12px; color: #888; }
+  .pay-summary-amount { font-size: 18px; font-weight: 600; color: #ededed; }
+
+  .pay-methods { display: flex; flex-direction: column; gap: 8px; }
+  .pay-method-btn {
+    width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 8px;
+    transition: all .15s; background: transparent; box-shadow: 0 0 0 1px #ffffff15; text-align: left;
+  }
+  .pay-method-btn.active { background: #111; }
+  .pay-method-dot { width: 8px; height: 8px; border-radius: 999px; background: #2e2e2e; }
+  .pay-method-name { font-size: 14px; color: #ededed; }
+  .pay-method-desc { font-size: 12px; color: #888; }
+
+  .pay-submit {
+    width: 100%; padding: 12px 0; border-radius: 8px; font-size: 14px; font-weight: 600; transition: opacity .15s;
+  }
+  .pay-submit:hover { opacity: .9; }
+
+  .success-body { padding: 32px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; }
+  .success-icon { width: 56px; height: 56px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+  .success-icon svg { width: 28px; height: 28px; }
+  .success-title { color: #ededed; font-size: 18px; font-weight: 600; letter-spacing: -0.4px; }
+  .success-sub { margin-top: 4px; font-size: 14px; color: #888; }
+  .receipt { width: 100%; border-radius: 8px; padding: 16px; font-size: 14px; background: #111; box-shadow: 0 0 0 1px #ffffff15; display: flex; flex-direction: column; gap: 8px; }
+  .receipt-row { display: flex; justify-content: space-between; }
+  .receipt-row span:first-child { color: #888; }
+  .receipt-row span:last-child { color: #ededed; }
+  .receipt-total { padding-top: 8px; border-top: 1px solid #ffffff10; }
+  .receipt-total span:last-child { font-weight: 600; }
+  .order-id { font-size: 12px; color: #444; letter-spacing: 0.05em; }
+  .done-btn {
+    width: 100%; padding: 10px 0; border-radius: 8px; font-size: 14px; font-weight: 500;
+    background: #1a1a1a; box-shadow: 0 0 0 1px #ffffff20; color: #ededed; transition: opacity .15s;
+  }
+  .done-btn:hover { opacity: .7; }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="nav-left">
+    <div class="logo-box">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="6" width="18" height="11" rx="2"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/><path d="M3 11h18"/></svg>
+    </div>
+    <span class="nav-title">巴士定制系统</span>
+    <span class="nav-tag mono">Bus Config</span>
+  </div>
+  <div class="nav-right">
+    <span class="nav-help">帮助中心</span>
+    <button class="login-btn">登录</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <p class="hero-tag mono">定制服务平台 · Custom Bus Platform</p>
+  <h1>选择您的定制巴士方案</h1>
+  <p>从市区通勤到全程定制，覆盖所有公共出行场景，一站式在线购票服务。</p>
+</section>
+
+<section class="type-section">
+  <div class="type-grid" id="typeGrid"></div>
+</section>
+
+<section class="main-section">
+  <div class="main-grid">
+    <div class="left-col">
+      <div class="card diagram-card">
+        <div class="diagram-head">
+          <div>
+            <p class="diagram-head-tag mono" id="diagLabelEn"></p>
+            <h2 id="diagLabel"></h2>
+          </div>
+          <div class="diagram-view-pill mono" id="diagramPill">DIAGRAM VIEW</div>
+        </div>
+        <div class="svg-frame">
+          <div class="svg-grid-bg"></div>
+          <div class="corner-label corner-tl mono">SIDE VIEW</div>
+          <div class="corner-label corner-tr mono">1:50 SCALE</div>
+          <div class="svg-stage" id="svgStage"></div>
+        </div>
+        <p class="diagram-tagline" id="tagline"></p>
+      </div>
+
+      <div class="card section-card">
+        <p class="section-title mono">技术规格</p>
+        <div class="specs-grid" id="specsGrid"></div>
+      </div>
+
+      <div class="card section-card">
+        <p class="section-title mono">配套功能</p>
+        <div class="features-wrap" id="featuresWrap"></div>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card cta-card">
+        <p class="section-title mono">在线购票</p>
+        <div class="price-box" id="priceBox">
+          <div class="price-row">
+            <span class="price-row-label">起步票价</span>
+            <div style="text-align:right">
+              <span class="price-value" id="priceValue"></span>
+              <span class="price-suffix"> 起</span>
+            </div>
+          </div>
+          <div class="price-features" id="priceFeatures"></div>
+        </div>
+        <button class="btn-primary" id="buyBtn">
+          立即购票
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="btn-secondary">了解详细方案</button>
+
+        <div class="trust-bar">
+          <div class="avatar-stack">
+            <span style="background:#0070f3"></span>
+            <span style="background:#50e3c2"></span>
+            <span style="background:#7928ca"></span>
+            <span style="background:#f5a623"></span>
+          </div>
+          <div>
+            <p class="trust-text"><strong>12,400+</strong> 人今日出行</p>
+            <div class="stars">
+              <svg viewBox="0 0 24 24" fill="#f5a623" stroke="#f5a623"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg>
+              <svg viewBox="0 0 24 24" fill="#f5a623" stroke="#f5a623"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg>
+              <svg viewBox="0 0 24 24" fill="#f5a623" stroke="#f5a623"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg>
+              <svg viewBox="0 0 24 24" fill="#f5a623" stroke="#f5a623"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg>
+              <svg viewBox="0 0 24 24" fill="#f5a623" stroke="#f5a623"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg>
+              <span>4.9 分</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini-card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--c)" stroke-width="2" style="color:#0070f3"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12" y2="20"/></svg>
+          <p class="mini-label">车载 WiFi</p><p class="mini-desc">全程覆盖</p>
+        </div>
+        <div class="mini-card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#0070f3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <p class="mini-label">新能源</p><p class="mini-desc">零碳排放</p>
+        </div>
+        <div class="mini-card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#0070f3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <p class="mini-label">安全保障</p><p class="mini-desc">实名乘车</p>
+        </div>
+        <div class="mini-card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#0070f3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <p class="mini-label">便民服务</p><p class="mini-desc">无障碍设施</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">
+      <div class="footer-logo-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="6" width="18" height="11" rx="2"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/><path d="M3 11h18"/></svg>
+      </div>
+      <span class="footer-brand">巴士定制系统 © 2026</span>
+    </div>
+    <div class="footer-links">
+      <span>服务协议</span><span>隐私政策</span><span>联系我们</span>
+    </div>
+    <p class="footer-version mono">PLATFORM v2.6.1</p>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<script>
+const ICONS = {
+  mapPin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  bus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="11" rx="2"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/><path d="M3 11h18"/></svg>',
+  chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+};
+
+const busTypes = [
+  { id: "city", label: "市区巴士", labelEn: "CITY BUS", tagline: "高频次城市公共交通，覆盖核心商业与居住区域，快速通达全市各大节点", color: "#0070f3", basePrice: "8", coverage: "全市",
+    specs: [{label:"载客量",value:"80–120 人"},{label:"发班频率",value:"5–10 分钟"},{label:"运营时间",value:"06:00–23:00"},{label:"车辆长度",value:"12 m"}],
+    features: ["低地板无障碍","实时报站","空调系统","电子站牌"] },
+  { id: "town", label: "城镇巴士", labelEn: "TOWN BUS", tagline: "连接城区与周边城镇，兼顾通勤与日常出行需求，舒适跨区出行首选", color: "#50e3c2", basePrice: "18", coverage: "城际",
+    specs: [{label:"载客量",value:"50–80 人"},{label:"发班频率",value:"20–40 分钟"},{label:"运营时间",value:"07:00–21:00"},{label:"最远里程",value:"60 km"}],
+    features: ["行李空间","GPS 追踪","预约上车","积分优惠"] },
+  { id: "shuttle", label: "接驳巴士", labelEn: "SHUTTLE BUS", tagline: "点对点快速接驳，专为枢纽与园区通勤场景设计，精准抵达目的地", color: "#7928ca", basePrice: "12", coverage: "园区",
+    specs: [{label:"载客量",value:"20–40 人"},{label:"发班频率",value:"按需发车"},{label:"运营时间",value:"07:30–20:00"},{label:"车辆长度",value:"7 m"}],
+    features: ["企业包车","刷卡乘车","行程追踪","新能源车型"], badge: "NEW" },
+  { id: "custom", label: "定制巴士", labelEn: "CUSTOM BUS", tagline: "全流程定制方案，打造专属出行体验与品牌形象，满足一切高端出行需求", color: "#f5a623", basePrice: "580", coverage: "全国",
+    specs: [{label:"载客量",value:"20–55 人"},{label:"车内配置",value:"全定制"},{label:"运营时间",value:"全天候"},{label:"服务范围",value:"全国"}],
+    features: ["豪华座椅","车载 WiFi","专属涂装","乘务服务"], badge: "PRO" },
+];
+
+const busConfig = {
+  city: { name: "市区巴士", color: "#0070f3", routes: ["中央车站 → 商业区","机场 → 市中心","大学城 → 火车站","北区 → 南区"], prices: { 经济座: 8, 优享座: 15, 商务座: 28 } },
+  town: { name: "城镇巴士", color: "#50e3c2", routes: ["市区 → 郊区新城","市区 → 工业园区","市区 → 卫星城","市区 → 高新区"], prices: { 经济座: 18, 优享座: 32, 商务座: 58 } },
+  shuttle: { name: "接驳巴士", color: "#7928ca", routes: ["地铁A站 → 科技园","高铁站 → 展览中心","机场 → 酒店集群","会展中心 → 停车场"], prices: { 普通票: 12, 通勤月票: 180, 企业包车: 680 } },
+  custom: { name: "定制巴士", color: "#f5a623", routes: ["点对点定制","企业通勤专线","旅游包车","活动专用车"], prices: { 半日包车: 580, 全日包车: 980, 长途包车: 1680 } },
+};
+
+function busSVG(type) {
+  const svgs = {
+    city: `<svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="60" width="660" height="160" rx="12" fill="#1a1a1a" stroke="#ffffff25" stroke-width="1.5"/>
+      <rect x="40" y="40" width="620" height="28" rx="8" fill="#111" stroke="#ffffff15" stroke-width="1"/>
+      <rect x="580" y="70" width="80" height="80" rx="6" fill="#0a2040" stroke="#0070f3" stroke-width="1.2" opacity="0.9"/>
+      ${[70,160,250,340,430,520].map(x=>`<rect x="${x}" y="78" width="72" height="52" rx="5" fill="#0a1520" stroke="#ffffff20" stroke-width="1"/>`).join('')}
+      <rect x="20" y="145" width="660" height="4" fill="#0070f3" opacity="0.8"/>
+      <rect x="20" y="149" width="660" height="71" fill="#141414"/>
+      <rect x="100" y="149" width="60" height="71" fill="#0d0d0d" stroke="#ffffff15" stroke-width="1"/>
+      <line x1="130" y1="149" x2="130" y2="220" stroke="#ffffff20" stroke-width="1"/>
+      <rect x="330" y="149" width="60" height="71" fill="#0d0d0d" stroke="#ffffff15" stroke-width="1"/>
+      <line x1="360" y1="149" x2="360" y2="220" stroke="#ffffff20" stroke-width="1"/>
+      <circle cx="120" cy="232" r="34" fill="#111" stroke="#2e2e2e" stroke-width="2"/>
+      <circle cx="120" cy="232" r="20" fill="#0a0a0a" stroke="#ffffff20" stroke-width="1"/>
+      <circle cx="120" cy="232" r="6" fill="#0070f3"/>
+      <circle cx="560" cy="232" r="34" fill="#111" stroke="#2e2e2e" stroke-width="2"/>
+      <circle cx="560" cy="232" r="20" fill="#0a0a0a" stroke="#ffffff20" stroke-width="1"/>
+      <circle cx="560" cy="232" r="6" fill="#0070f3"/>
+      <ellipse cx="340" cy="268" rx="300" ry="8" fill="#000" opacity="0.6"/>
+      <rect x="580" y="155" width="80" height="28" rx="4" fill="#0070f3" opacity="0.9"/>
+      <text x="620" y="174" text-anchor="middle" fill="#fff" font-size="13" font-family="monospace" font-weight="500">BUS 1</text>
+      <rect x="40" y="42" width="160" height="22" rx="3" fill="#001a33" stroke="#0070f340" stroke-width="1"/>
+      <text x="120" y="57" text-anchor="middle" fill="#0070f3" font-size="11" font-family="monospace">市区线 · CITY LINE</text>
+    </svg>`,
+    town: `<svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+      <rect x="30" y="55" width="620" height="170" rx="16" fill="#1a1a1a" stroke="#ffffff25" stroke-width="1.5"/>
+      <rect x="50" y="38" width="580" height="24" rx="10" fill="#111" stroke="#ffffff15" stroke-width="1"/>
+      <path d="M570 65 L635 80 L635 150 L570 150 Z" fill="#0a1e0f" stroke="#50e3c2" stroke-width="1.2" opacity="0.9"/>
+      ${[80,180,280,380,480].map(x=>`<rect x="${x}" y="75" width="82" height="55" rx="6" fill="#0a1208" stroke="#ffffff20" stroke-width="1"/>`).join('')}
+      <rect x="30" y="148" width="620" height="5" fill="#50e3c2" opacity="0.7"/>
+      <rect x="30" y="153" width="620" height="72" fill="#141414"/>
+      <rect x="110" y="153" width="80" height="72" fill="#0d0d0d" stroke="#ffffff15" stroke-width="1"/>
+      <line x1="150" y1="153" x2="150" y2="225" stroke="#ffffff20" stroke-width="1"/>
+      <rect x="490" y="153" width="60" height="72" fill="#0d0d0d" stroke="#ffffff15" stroke-width="1"/>
+      <line x1="520" y1="153" x2="520" y2="225" stroke="#ffffff20" stroke-width="1"/>
+      <circle cx="140" cy="237" r="32" fill="#111" stroke="#2e2e2e" stroke-width="2"/>
+      <circle cx="140" cy="237" r="18" fill="#0a0a0a" stroke="#ffffff20" stroke-width="1"/>
+      <circle cx="140" cy="237" r="6" fill="#50e3c2"/>
+      <circle cx="540" cy="237" r="32" fill="#111" stroke="#2e2e2e" stroke-width="2"/>
+      <circle cx="540" cy="237" r="18" fill="#0a0a0a" stroke="#ffffff20" stroke-width="1"/>
+      <circle cx="540" cy="237" r="6" fill="#50e3c2"/>
+      <ellipse cx="340" cy="270" rx="280" ry="7" fill="#000" opacity="0.6"/>
+      <rect x="570" y="157" width="70" height="26" rx="4" fill="#50e3c2" opacity="0.85"/>
+      <text x="605" y="174" text-anchor="middle" fill="#000" font-size="11" font-family="monospace" font-weight="600">T-LINE</text>
+      <rect x="55" y="40" width="150" height="18" rx="3" fill="#001a0d" stroke="#50e3c240" stroke-width="1"/>
+      <text x="130" y="53" text-anchor="middle" fill="#50e3c2" font-size="10" font-family="monospace">城镇线 · TOWN LINE</text>
+    </svg>`,
+    shuttle: `<svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+      <rect x="80" y="80" width="500" height="150" rx="14" fill="#1a1a1a" stroke="#ffffff25" stroke-width="1.5"/>
+      <rect x="95" y="64" width="470" height="22" rx="10" fill="#111" stroke="#ffffff15" stroke-width="1"/>
+      <path d="M520 88 L560 98 L560 160 L520 160 Z" fill="#1a0a30" stroke="#7928ca" stroke-width="1.2" opacity="0.9"/>
+      ${[110,205,300,395].map(x=>`<rect x="${x}" y="94" width="78" height="50" rx="5" fill="#100820" stroke="#ffffff20" stroke-width="1"/>`).join('')}
+      <rect x="80" y="155" width="500" height="4" fill="#7928ca" opacity="0.8"/>
+      <rect x="80" y="159" width="500" height="71" fill="#141414"/>
+      <rect x="160" y="159" width="70" height="71" fill="#0d0d0d" stroke="#ffffff15" stroke-width="1"/>
+      <line x1="195" y1="159" x2="195" y2="230" stroke="#ffffff20" stroke-width="1"/>
+      <circle cx="180" cy="238" r="28" fill="#111" stroke="#2e2e2e" stroke-width="2"/>
+      <circle cx="180" cy="238" r="16" fill="#0a0a0a" stroke="#ffffff20" stroke-width="1"/>
+      <circle cx="180" cy="238" r="5" fill="#7928ca"/>
+      <circle cx="500" cy="238" r="28" fill="#111" stroke="#2e2e2e" stroke-width="2"/>
+      <circle cx="500" cy="238" r="16" fill="#0a0a0a" stroke="#ffffff20" stroke-width="1"/>
+      <circle cx="500" cy="238" r="5" fill="#7928ca"/>
+      <ellipse cx="340" cy="268" rx="240" ry="7" fill="#000" opacity="0.6"/>
+      <rect x="510" y="163" width="62" height="24" rx="4" fill="#7928ca" opacity="0.85"/>
+      <text x="541" y="179" text-anchor="middle" fill="#fff" font-size="10" font-family="monospace" font-weight="500">S-LINE</text>
+      <rect x="100" y="66" width="130" height="16" rx="3" fill="#15002e" stroke="#7928ca40" stroke-width="1"/>
+      <text x="165" y="78" text-anchor="middle" fill="#7928ca" font-size="9" font-family="monospace">接驳线 · SHUTTLE</text>
+      <rect x="565" y="130" width="12" height="20" rx="3" fill="#7928ca" opacity="0.6"/>
+    </svg>`,
+    custom: `<svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+      <rect x="25" y="50" width="650" height="175" rx="18" fill="#1a1a1a" stroke="#ffffff30" stroke-width="1.5"/>
+      <rect x="45" y="32" width="610" height="25" rx="12" fill="#111" stroke="#ffffff15" stroke-width="1"/>
+      <path d="M595 58 L660 76 L660 158 L595 158 Z" fill="#1a1200" stroke="#f5a623" stroke-width="1.5" opacity="0.9"/>
+      ${[60,168,276,384,492].map(x=>`<rect x="${x}" y="68" width="96" height="72" rx="8" fill="#100a00" stroke="#ffffff25" stroke-width="1"/>`).join('')}
+      ${[60,168,276,384,492].map(x=>`<rect x="${x}" y="68" width="96" height="20" rx="8" fill="#f5a62308"/>`).join('')}
+      <rect x="25" y="152" width="650" height="5" fill="#f5a623" opacity="0.85"/>
+      <rect x="25" y="157" width="650" height="68" fill="#141414"/>
+      <rect x="90" y="157" width="75" height="68" fill="#0d0d0d" stroke="#f5a62330" stroke-width="1"/>
+      <line x1="127" y1="157" x2="127" y2="225" stroke="#f5a62320" stroke-width="1"/>
+      <rect x="350" y="157" width="75" height="68" fill="#0d0d0d" stroke="#f5a62330" stroke-width="1"/>
+      <line x1="387" y1="157" x2="387" y2="225" stroke="#f5a62320" stroke-width="1"/>
+      <circle cx="140" cy="235" r="36" fill="#111" stroke="#f5a62340" stroke-width="2"/>
+      <circle cx="140" cy="235" r="22" fill="#0a0a0a" stroke="#f5a62320" stroke-width="1"/>
+      <circle cx="140" cy="235" r="5" fill="#f5a623"/>
+      <circle cx="560" cy="235" r="36" fill="#111" stroke="#f5a62340" stroke-width="2"/>
+      <circle cx="560" cy="235" r="22" fill="#0a0a0a" stroke="#f5a62320" stroke-width="1"/>
+      <circle cx="560" cy="235" r="5" fill="#f5a623"/>
+      <ellipse cx="340" cy="272" rx="310" ry="8" fill="#000" opacity="0.7"/>
+      <rect x="595" y="162" width="72" height="26" rx="4" fill="#f5a623" opacity="0.9"/>
+      <text x="631" y="179" text-anchor="middle" fill="#000" font-size="11" font-family="monospace" font-weight="700">CUSTOM</text>
+      <rect x="50" y="34" width="180" height="19" rx="3" fill="#1a1000" stroke="#f5a62340" stroke-width="1"/>
+      <text x="140" y="47" text-anchor="middle" fill="#f5a623" font-size="10" font-family="monospace">定制专线 · CUSTOM LINE</text>
+      <circle cx="668" cy="50" r="4" fill="#f5a623" opacity="0.5"/>
+      <circle cx="660" cy="42" r="2.5" fill="#f5a623" opacity="0.3"/>
+      <circle cx="675" cy="44" r="2" fill="#f5a623" opacity="0.4"/>
+    </svg>`,
+  };
+  return svgs[type];
+}
+
+let selected = "city";
+
+function hexToAlpha(hex, alphaHex) { return hex + alphaHex; }
+
+function darkText(id) { return id === "town" || id === "custom" ? "#000" : "#fff"; }
+
+function renderTypeGrid() {
+  const grid = document.getElementById("typeGrid");
+  grid.innerHTML = busTypes.map(bus => {
+    const active = bus.id === selected;
+    const badgeHtml = bus.badge ? `<span class="type-badge mono" style="background:${bus.color};color:${darkText(bus.id)}">${bus.badge}</span>` : "";
+    return `
+      <button class="type-card${active ? " active" : ""}" data-id="${bus.id}"
+        style="box-shadow:${active ? `0 0 0 1px ${bus.color}60, 0 4px 24px ${bus.color}12` : "0 0 0 1px #ffffff18"}">
+        ${badgeHtml}
+        <div class="type-icon-box" style="background:${active ? bus.color + "20" : "#1a1a1a"}">
+          <span style="color:${active ? bus.color : "#888"}">${ICONS.bus}</span>
+        </div>
+        <div>
+          <p class="type-label-en mono" style="color:${active ? bus.color : "#888"}">${bus.labelEn}</p>
+          <p class="type-label" style="color:${active ? "#ededed" : "#a1a1a1"}">${bus.label}</p>
+        </div>
+      </button>`;
+  }).join("");
+
+  grid.querySelectorAll(".type-card").forEach(el => {
+    el.addEventListener("click", () => {
+      selected = el.dataset.id;
+      renderTypeGrid();
+      renderMain();
+    });
+  });
+}
+
+function renderMain() {
+  const current = busTypes.find(b => b.id === selected);
+
+  document.getElementById("diagLabelEn").textContent = `${current.labelEn} · 示意图`;
+  document.getElementById("diagLabelEn").style.color = current.color;
+  document.getElementById("diagLabel").textContent = current.label;
+  document.getElementById("diagramPill").style.background = current.color + "15";
+  document.getElementById("diagramPill").style.color = current.color;
+  document.getElementById("diagramPill").style.boxShadow = `0 0 0 1px ${current.color}30`;
+  document.getElementById("svgStage").innerHTML = busSVG(current.id);
+  document.getElementById("tagline").textContent = current.tagline;
+
+  document.getElementById("specsGrid").innerHTML = current.specs.map(s => `
+    <div class="spec-item">
+      <p class="spec-label mono">${s.label}</p>
+      <p class="spec-value">${s.value}</p>
+    </div>`).join("");
+
+  document.getElementById("featuresWrap").innerHTML = current.features.map(f => `
+    <span class="feature-chip" style="background:${current.color}12;color:${current.color};box-shadow:0 0 0 1px ${current.color}25">
+      <span class="feature-dot" style="background:${current.color}"></span>${f}
+    </span>`).join("");
+
+  document.getElementById("priceBox").style.background = current.color + "0d";
+  document.getElementById("priceBox").style.boxShadow = `0 0 0 1px ${current.color}25`;
+  document.getElementById("priceValue").textContent = `¥${current.basePrice}`;
+  document.getElementById("priceValue").style.color = current.color;
+  document.getElementById("priceFeatures").innerHTML = [
+    { icon: ICONS.mapPin, text: `覆盖 ${current.coverage} 线路` },
+    { icon: ICONS.clock, text: "实时出发时刻查询" },
+    { icon: ICONS.shield, text: "全程行程安全保障" },
+  ].map(item => `
+    <div class="price-feature-item">
+      <span style="color:${current.color}">${item.icon}</span>${item.text}
+    </div>`).join("");
+
+  const buyBtn = document.getElementById("buyBtn");
+  buyBtn.style.background = current.color;
+  buyBtn.style.color = darkText(current.id);
+}
+
+/* ---------- Ticket Modal ---------- */
+let modalState = { busType: "city", step: "form", selectedRoute: 0, selectedDate: "", passengers: 1, selectedClass: "", payMethod: "alipay" };
+
+function openModal(busType) {
+  modalState = { busType, step: "form", selectedRoute: 0, selectedDate: "", passengers: 1, selectedClass: "", payMethod: "alipay" };
+  document.getElementById("modalOverlay").classList.add("open");
+  renderModal();
+}
+function closeModal() {
+  document.getElementById("modalOverlay").classList.remove("open");
+}
+
+function renderModal() {
+  const config = busConfig[modalState.busType];
+  const priceEntries = Object.entries(config.prices);
+  const selectedPrice = modalState.selectedClass ? config.prices[modalState.selectedClass] : 0;
+  const total = selectedPrice * modalState.passengers;
+  const darkTxt = modalState.busType === "town" || modalState.busType === "custom" ? "#000" : "#fff";
+
+  let body = "";
+
+  if (modalState.step === "form") {
+    body = `
+      <div class="modal-body">
+        <div>
+          <label class="field-label mono">${ICONS.mapPin} 选择线路</label>
+          <div class="route-list">
+            ${config.routes.map((r, i) => `
+              <button class="route-btn${modalState.selectedRoute === i ? " active" : ""}" data-route="${i}"
+                style="box-shadow:${modalState.selectedRoute === i ? `0 0 0 1px ${config.color}60` : "0 0 0 1px #ffffff15"}">
+                <span>${r}</span>
+                ${modalState.selectedRoute === i ? `<div class="route-dot" style="background:${config.color}"></div>` : ""}
+              </button>`).join("")}
+          </div>
+        </div>
+
+        <div class="form-grid2">
+          <div>
+            <label class="field-label mono">${ICONS.calendar} 出行日期</label>
+            <input type="date" id="dateInput" class="date-input" value="${modalState.selectedDate}" min="${new Date().toISOString().split("T")[0]}">
+          </div>
+          <div>
+            <label class="field-label mono">${ICONS.users} 乘客人数</label>
+            <div class="passenger-row">
+              <button class="pax-btn" id="paxMinus">−</button>
+              <span class="pax-count">${modalState.passengers}</span>
+              <button class="pax-btn" id="paxPlus">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label mono">票种</label>
+          <div class="class-grid">
+            ${priceEntries.map(([cls, price]) => `
+              <button class="class-btn${modalState.selectedClass === cls ? " active" : ""}" data-class="${cls}"
+                style="box-shadow:${modalState.selectedClass === cls ? `0 0 0 1px ${config.color}60` : "0 0 0 1px #ffffff15"}">
+                <div class="class-name mono">${cls}</div>
+                <div class="class-price" style="color:${modalState.selectedClass === cls ? config.color : "#ededed"}">¥${price}</div>
+              </button>`).join("")}
+          </div>
+        </div>
+
+        <div class="total-row">
+          <div>
+            <p class="total-label">合计金额</p>
+            <p class="total-value">${total > 0 ? `¥${total}` : "—"}</p>
+          </div>
+          <button class="confirm-btn" id="confirmBtn" ${(!modalState.selectedDate || !modalState.selectedClass) ? "disabled" : ""}
+            style="background:${config.color};color:${darkTxt}">
+            确认购票 ${ICONS.chevron}
+          </button>
+        </div>
+      </div>`;
+  } else if (modalState.step === "payment") {
+    body = `
+      <div class="modal-body">
+        <div class="pay-summary">
+          <div class="pay-summary-row">
+            <div class="pay-summary-left">
+              <p>${config.name} · ${config.routes[modalState.selectedRoute]}</p>
+              <p class="pay-summary-meta mono">${modalState.selectedDate} · ${modalState.passengers}人 · ${modalState.selectedClass}</p>
+            </div>
+            <p class="pay-summary-amount">¥${total}</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label mono">${ICONS.card} 支付方式</label>
+          <div class="pay-methods">
+            ${[
+              { id: "alipay", label: "支付宝", desc: "Alipay" },
+              { id: "wechat", label: "微信支付", desc: "WeChat Pay" },
+              { id: "card", label: "银行卡", desc: "Debit / Credit Card" },
+            ].map(m => `
+              <button class="pay-method-btn${modalState.payMethod === m.id ? " active" : ""}" data-pay="${m.id}"
+                style="box-shadow:${modalState.payMethod === m.id ? `0 0 0 1px ${config.color}60` : "0 0 0 1px #ffffff15"}">
+                <div class="pay-method-dot" style="background:${modalState.payMethod === m.id ? config.color : "#2e2e2e"}"></div>
+                <div>
+                  <p class="pay-method-name">${m.label}</p>
+                  <p class="pay-method-desc mono">${m.desc}</p>
+                </div>
+              </button>`).join("")}
+          </div>
+        </div>
+
+        <button class="pay-submit" id="payBtn" style="background:${config.color};color:${darkTxt}">立即支付 ¥${total}</button>
+      </div>`;
+  } else {
+    const orderId = Math.random().toString(36).slice(2, 10).toUpperCase();
+    body = `
+      <div class="success-body">
+        <div class="success-icon" style="background:${config.color}20">
+          <span style="color:${config.color}">${ICONS.check}</span>
+        </div>
+        <div>
+          <h3 class="success-title">购票成功</h3>
+          <p class="success-sub">票务凭证已发送至您的手机</p>
+        </div>
+        <div class="receipt">
+          <div class="receipt-row"><span>线路</span><span>${config.routes[modalState.selectedRoute]}</span></div>
+          <div class="receipt-row"><span>日期</span><span>${modalState.selectedDate}</span></div>
+          <div class="receipt-row"><span>票种</span><span>${modalState.selectedClass} × ${modalState.passengers}</span></div>
+          <div class="receipt-row receipt-total"><span>实付金额</span><span style="color:${config.color}">¥${total}</span></div>
+        </div>
+        <p class="order-id mono">ORDER #${orderId}</p>
+        <button class="done-btn" id="doneBtn">完成</button>
+      </div>`;
+  }
+
+  document.getElementById("modalBox").innerHTML = `
+    <div class="modal-header">
+      <div>
+        <p class="modal-eyebrow mono" style="color:${config.color}">在线购票</p>
+        <h2 class="modal-title">${config.name}</h2>
+      </div>
+      <button class="modal-close" id="modalCloseBtn">${ICONS.close}</button>
+    </div>
+    ${body}
+  `;
+
+  document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
+
+  if (modalState.step === "form") {
+    document.querySelectorAll(".route-btn").forEach(btn => btn.addEventListener("click", () => {
+      modalState.selectedRoute = parseInt(btn.dataset.route);
+      renderModal();
+    }));
+    document.getElementById("dateInput").addEventListener("change", (e) => {
+      modalState.selectedDate = e.target.value;
+      renderModal();
+    });
+    document.getElementById("paxMinus").addEventListener("click", () => {
+      modalState.passengers = Math.max(1, modalState.passengers - 1);
+      renderModal();
+    });
+    document.getElementById("paxPlus").addEventListener("click", () => {
+      modalState.passengers = Math.min(50, modalState.passengers + 1);
+      renderModal();
+    });
+    document.querySelectorAll(".class-btn").forEach(btn => btn.addEventListener("click", () => {
+      modalState.selectedClass = btn.dataset.class;
+      renderModal();
+    }));
+    const confirmBtn = document.getElementById("confirmBtn");
+    if (confirmBtn) confirmBtn.addEventListener("click", () => {
+      if (!modalState.selectedDate || !modalState.selectedClass) return;
+      modalState.step = "payment";
+      renderModal();
+    });
+  } else if (modalState.step === "payment") {
+    document.querySelectorAll(".pay-method-btn").forEach(btn => btn.addEventListener("click", () => {
+      modalState.payMethod = btn.dataset.pay;
+      renderModal();
+    }));
+    document.getElementById("payBtn").addEventListener("click", () => {
+      modalState.step = "success";
+      renderModal();
+    });
+  } else {
+    document.getElementById("doneBtn").addEventListener("click", closeModal);
+  }
+}
+
+document.getElementById("buyBtn").addEventListener("click", () => openModal(selected));
+document.getElementById("modalOverlay").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+renderTypeGrid();
+renderMain();
+</script>
+</body>
+</html>
