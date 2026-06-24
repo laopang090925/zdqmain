@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>价格参考库 · 管理后台</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --c-navy:   #1E3A8A;
+    --c-blue:   #1677FF;
+    --c-blue-light: #E6F4FF;
+    --c-bg:     #F5F5F5;
+    --c-muted:  rgba(0,0,0,.45);
+    --c-dark:   rgba(0,0,0,.88);
+    --c-border: #D9D9D9;
+    --c-border-secondary: #F0F0F0;
+    --c-white:  #FFFFFF;
+    --c-success:#52C41A;
+    --c-warn:   #FAAD14;
+    --radius:   6px;
+    --radius-sm: 4px;
+    --radius-lg: 8px;
+    --shadow-sm: 0 1px 2px 0 rgba(0,0,0,.03), 0 1px 6px -1px rgba(0,0,0,.02), 0 2px 4px 0 rgba(0,0,0,.02);
+    --shadow-md: 0 6px 16px 0 rgba(0,0,0,.08), 0 3px 6px -4px rgba(0,0,0,.12), 0 9px 28px 8px rgba(0,0,0,.05);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    background: var(--c-bg);
+    color: var(--c-dark);
+    font-size: 14px;
+    line-height: 1.5714285714285714;
+    min-height: 100vh;
+  }
+
+  /* ─── Layout ─── */
+  .layout { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ─── Sidebar ─── */
+  .sidebar {
+    width: 200px;
+    background: var(--c-white);
+    border-right: 1px solid var(--c-border);
+    padding: 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .sidebar-section { padding: 0 12px; display: flex; flex-direction: column; gap: 2px; }
+  .sidebar-divider { height: 1px; background: var(--c-border); margin: 8px 12px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: var(--radius);
+    cursor: pointer; color: var(--c-dark); font-size: 14px;
+    transition: all .15s; user-select: none;
+  }
+  .nav-item:hover { background: var(--c-blue-light); color: var(--c-blue); }
+  .nav-item.active { background: var(--c-blue-light); color: var(--c-blue); font-weight: 500; }
+  .nav-item svg { flex-shrink: 0; }
+  .nav-badge { margin-left: auto; background: var(--c-blue); color: #fff; font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 10px; }
+
+  /* ─── Main ─── */
+  .main { flex: 1; overflow-y: auto; padding: 20px 24px; }
+  .page { display: none; flex-direction: column; gap: 14px; }
+  .page.active { display: flex; }
+
+  /* ─── Page Header ─── */
+  .page-header { display: flex; align-items: flex-start; justify-content: space-between; }
+  .page-title { font-size: 20px; font-weight: 600; color: var(--c-dark); line-height: 1.4; }
+  .page-subtitle { font-size: 14px; color: var(--c-muted); margin-top: 4px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 4px 15px; border-radius: var(--radius);
+    font-size: 14px; font-weight: 400; cursor: pointer;
+    transition: all .15s; border: none; outline: none; white-space: nowrap;
+  }
+  .btn-primary { background: var(--c-blue); color: #fff; }
+  .btn-primary:hover { background: #4096FF; }
+  .btn-outline { background: var(--c-white); color: var(--c-dark); border: 1px solid var(--c-border); }
+  .btn-outline:hover { border-color: var(--c-blue); color: var(--c-blue); background: var(--c-white); }
+  .btn-ghost { background: transparent; color: var(--c-dark); }
+  .btn-ghost:hover { background: var(--c-blue-light); color: var(--c-blue); }
+  .btn-sm { height: 24px; padding: 0 7px; font-size: 14px; }
+  .btn-danger { background: #FFF1F0; color: #FF4D4F; }
+  .btn-danger:hover { background: #FF4D4F; color: #fff; }
+  .btn-success { background: #F6FFED; color: #52C41A; }
+  .btn-success:hover { background: #52C41A; color: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+
+  .hstack { display: flex; align-items: center; gap: 8px; }
+
+  /* ─── Card / Filter ─── */
+  .card { background: var(--c-white); border: 1px solid var(--c-border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+  .card-header { padding: 14px 16px; border-bottom: 1px solid var(--c-border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--c-dark); display: flex; align-items: center; gap: 6px; }
+  .card-body { padding: 0; }
+
+  .filter-bar { padding: 14px 16px; border-bottom: 1px solid var(--c-border); display: flex; flex-direction: column; gap: 10px; background: #FAFAFA; }
+  .filter-row { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; }
+  .filter-item { display: flex; flex-direction: column; gap: 4px; }
+  .filter-label { font-size: 14px; color: var(--c-dark); }
+  .form-control {
+    height: 32px; border: 1px solid var(--c-border); border-radius: var(--radius);
+    padding: 0 10px; font-size: 14px; color: var(--c-dark); background: var(--c-white);
+    transition: border-color .15s; outline: none;
+  }
+  .form-control:focus { border-color: var(--c-blue); box-shadow: 0 0 0 2px rgba(22,119,255,.1); }
+  .form-control::placeholder { color: rgba(0,0,0,.25); }
+  select.form-control { -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23999' stroke-width='1.4' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 26px; }
+  .price-range { display: flex; align-items: center; gap: 6px; }
+  .price-range input { width: 76px; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  .table { width: 100%; border-collapse: collapse; min-width: 1280px; }
+  .table th {
+    text-align: left; font-size: 14px; font-weight: 600;
+    color: var(--c-dark); padding: 10px 14px;
+    background: #FAFAFA; border-bottom: 1px solid var(--c-border); white-space: nowrap;
+  }
+  .table td { padding: 11px 14px; border-bottom: 1px solid var(--c-border); font-size: 14px; color: var(--c-dark); vertical-align: middle; }
+  .table tr:last-child td { border-bottom: none; }
+  .table tr:hover td { background: #FAFAFA; }
+  .table tr.row-locked td { background: #FFFBE6; }
+  .checkbox { width: 16px; height: 16px; border: 1px solid var(--c-border); border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; }
+  .checkbox.checked { background: var(--c-blue); border-color: var(--c-blue); }
+  .checkbox.checked::after { content: ""; width: 5px; height: 3px; border-left: 1.5px solid #fff; border-bottom: 1.5px solid #fff; transform: rotate(-45deg) translateY(-1px); display: block; }
+
+  .tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; height: 20px; line-height: 20px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 400; white-space: nowrap; }
+  .tag-blue { background: var(--c-blue-light); color: var(--c-blue); }
+  .tag-amber { background: #FEF3C7; color: #D97706; }
+  .tag-green { background: #D1FAE5; color: #059669; }
+  .tag-purple { background: #EDE9FE; color: #7C3AED; }
+  .tag-red { background: #FEE2E2; color: #DC2626; }
+  .tag-gray { background: #F1F5F9; color: var(--c-muted); }
+  .tag-cyan { background: #CFFAFE; color: #0E7490; }
+  .tag-indigo { background: #E0E7FF; color: #4338CA; }
+  .tag-pink { background: #FCE7F3; color: #BE185D; }
+  .tag-orange { background: #FFEDD5; color: #C2410C; }
+
+  .prod-name { font-weight: 500; color: var(--c-dark); }
+  .prod-code { font-family: "SF Mono", "Fira Code", monospace; color: var(--c-muted); font-size: 13px; }
+  .price-val { font-family: "SF Mono", "Fira Code", monospace; font-weight: 600; }
+  .text-muted { color: var(--c-muted); }
+
+  /* Editing indicator */
+  .editing-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #FFFBE6; color: #D48806; border: 1px solid #FFE58F;
+    padding: 0 7px; height: 20px; line-height: 20px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 400;
+  }
+  .editing-dot { width: 6px; height: 6px; border-radius: 50%; background: #FAAD14; animation: pulse2 1.6s infinite; }
+  @keyframes pulse2 { 0%{opacity:1;} 50%{opacity:.35;} 100%{opacity:1;} }
+
+  /* Pagination */
+  .pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--c-border); }
+  .page-btn {
+    min-width: 32px; height: 32px; border: 1px solid transparent; border-radius: var(--radius);
+    background: transparent; color: var(--c-dark); font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all .15s;
+  }
+  .page-btn:hover { border-color: var(--c-blue); color: var(--c-blue); }
+  .page-btn.active { background: var(--c-white); color: var(--c-blue); border-color: var(--c-blue); }
+
+  /* ─── Modal (shared: editor / import / confirm) ─── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 300; display: none; align-items: center; justify-content: center; padding: 24px; }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    width: 480px; max-width: 92vw; background: var(--c-white); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md); overflow: hidden;
+    display: flex; flex-direction: column; max-height: 90vh;
+  }
+  .modal-form { width: 660px; }
+  .modal-head { padding: 16px 24px; border-bottom: 1px solid var(--c-border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .modal-title { font-size: 16px; font-weight: 600; }
+  .modal-sub { font-size: 14px; color: var(--c-muted); margin-top: 2px; }
+  .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; flex: 1; }
+  .modal-foot { padding: 10px 16px; border-top: 1px solid var(--c-border); display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
+  .modal-close {
+    width: 32px; height: 32px; border-radius: var(--radius); background: transparent;
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: var(--c-muted); transition: all .15s; flex-shrink: 0;
+  }
+  .modal-close:hover { background: rgba(0,0,0,.06); color: var(--c-dark); }
+
+  .form-row { display: flex; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .form-label { font-size: 14px; font-weight: 400; color: var(--c-dark); }
+  .form-label .req { color: #FF4D4F; margin-left: 2px; }
+  .modal-body .form-control { height: 32px; padding: 0 11px; font-size: 14px; width: 100%; }
+  .modal-body textarea.form-control { height: 76px; padding: 8px 12px; resize: vertical; line-height: 1.5714285714285714; }
+
+  .tag-selector { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag-opt {
+    padding: 0 7px; height: 24px; line-height: 22px; border-radius: var(--radius-sm); border: 1px solid var(--c-border); font-size: 14px;
+    cursor: pointer; transition: all .15s; user-select: none; color: var(--c-dark); background: var(--c-white);
+  }
+  .tag-opt:hover { border-color: var(--c-blue); color: var(--c-blue); }
+  .tag-opt.selected { border-color: var(--c-blue); color: var(--c-blue); background: var(--c-blue-light); font-weight: 400; }
+
+  .unit-suffix { position: relative; }
+  .unit-suffix input { padding-right: 30px; }
+  .unit-suffix span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--c-muted); pointer-events: none; }
+
+  .collab-notice {
+    display: flex; align-items: center; gap: 8px; background: #FFFBE6; border: 1px solid #FFE58F;
+    border-radius: var(--radius); padding: 8px 12px; font-size: 14px; color: #D48806;
+  }
+
+  .upload-zone {
+    border: 1px dashed var(--c-border); border-radius: var(--radius); padding: 28px 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--c-muted);
+    cursor: pointer; transition: all .15s; text-align: center;
+  }
+  .upload-zone:hover { border-color: var(--c-blue); color: var(--c-blue); }
+  .template-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border: 1px solid var(--c-border); border-radius: var(--radius); padding: 10px 12px; background: #FAFAFA;
+  }
+  .template-row .left { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--c-dark); }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 50%; left: 50%; background: rgba(0,0,0,.85); color: #fff;
+    padding: 9px 16px; border-radius: var(--radius); font-size: 14px; display: flex; align-items: center; gap: 8px;
+    z-index: 999; transform: translate(-50%, -50%) scale(.92); opacity: 0; transition: all .25s cubic-bezier(.4,0,.2,1); pointer-events: none;
+    box-shadow: var(--shadow-md);
+  }
+  .toast.show { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  .toast-icon { color: #52C41A; }
+
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 40px; color: var(--c-muted); text-align: center; }
+  .empty-icon { opacity: .35; }
+
+  /* ─── Operation Log Page ─── */
+  .log-table-wrap { overflow-x: auto; }
+  .log-table { width: 100%; border-collapse: collapse; min-width: 900px; table-layout: fixed; }
+  .log-table th {
+    text-align: left; font-size: 14px; font-weight: 600;
+    color: var(--c-dark); padding: 9px 16px;
+    background: #FAFAFA; border-bottom: 1px solid var(--c-border); white-space: nowrap;
+  }
+  .log-table td { padding: 11px 16px; border-bottom: 1px solid var(--c-border); font-size: 14px; vertical-align: top; }
+  .log-table tr:hover > td { background: #FAFAFA; }
+  .req-type-line { margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+  .nowrap-cell { white-space: nowrap; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+  .log-time { font-family: "SF Mono", "Fira Code", monospace; font-size: 13px; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log-operator { display: flex; align-items: center; gap: 6px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log-op-avatar {
+    width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 12px; font-weight: 600; flex-shrink: 0;
+  }
+  .log-action-blue { background: var(--c-blue-light); color: var(--c-blue); }
+  .log-action-green { background: #F6FFED; color: #52C41A; }
+  .log-action-red { background: #FFF1F0; color: #FF4D4F; }
+  .log-action-amber { background: #FFFBE6; color: #D48806; }
+  .log-product-name { font-weight: 500; color: var(--c-dark); }
+  .log-product-code { font-size: 13px; color: var(--c-muted); font-family: "SF Mono", "Fira Code", monospace; }
+  .diff-toggle { color: var(--c-blue); cursor: pointer; font-size: 14px; font-weight: 400; user-select: none; display: inline-flex; align-items: center; gap: 3px; }
+  .diff-toggle svg { transition: transform .15s; }
+  .diff-toggle.open svg { transform: rotate(90deg); }
+  .diff-row td { padding: 0 16px 14px 16px; background: #FAFAFA; }
+  .diff-table { width: 100%; border-collapse: collapse; border: 1px solid var(--c-border); border-radius: var(--radius); overflow: hidden; }
+  .diff-table th { background: var(--c-white); font-size: 14px; color: var(--c-muted); padding: 6px 10px; border-bottom: 1px solid var(--c-border); text-align: left; }
+  .diff-table td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid var(--c-border); background: var(--c-white); }
+  .diff-table tr:last-child td { border-bottom: none; }
+  .diff-table tr.changed .diff-before { color: #FF4D4F; text-decoration: line-through; background: #FFF1F0; }
+  .diff-table tr.changed .diff-after { color: #52C41A; font-weight: 600; background: #F6FFED; }
+  .diff-field { color: var(--c-muted); width: 110px; white-space: nowrap; }
+  .log-empty-diff { font-size: 14px; color: var(--c-muted); padding: 10px 0; }
+
+  /* ─── Confirm Modal ─── */
+  .confirm-modal { width: 416px; }
+  .confirm-body { padding: 24px 24px 8px; display: flex; gap: 14px; }
+  .confirm-icon {
+    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 22px;
+  }
+  .confirm-icon.primary { color: var(--c-blue); }
+  .confirm-icon.danger { color: #FAAD14; }
+  .confirm-title { font-size: 16px; font-weight: 600; color: var(--c-dark); margin-bottom: 8px; }
+  .confirm-text { font-size: 14px; color: var(--c-muted); line-height: 1.5714285714285714; }
+  .confirm-foot { padding: 10px 16px 16px; display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* ─── Category Maintenance Page ─── */
+  .cat-tree { padding: 8px 16px 20px; }
+  .cat-node { margin-top: 2px; }
+  .cat-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 8px; border-radius: var(--radius);
+    transition: background .12s;
+  }
+  .cat-row:hover { background: #FAFAFA; }
+  .cat-toggle {
+    width: 16px; height: 16px; display: flex; align-items: center; justify-content: center;
+    color: var(--c-muted); cursor: pointer; flex-shrink: 0; transition: transform .15s;
+  }
+  .cat-toggle.expanded { transform: rotate(90deg); }
+  .cat-toggle.leaf { visibility: hidden; }
+  .cat-dot { width: 6px; height: 6px; border-radius: 50%; background: #D9D9D9; flex-shrink: 0; }
+  .cat-name { font-size: 14px; color: var(--c-dark); width: 200px; flex-shrink: 0; }
+  .cat-count { font-size: 14px; color: var(--c-muted); width: 50px; flex-shrink: 0; }
+  .cat-actions { display: flex; align-items: center; gap: 2px; }
+  .cat-action-btn {
+    width: 24px; height: 24px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center;
+    color: var(--c-muted); cursor: pointer; transition: all .15s; background: transparent; border: none;
+  }
+  .cat-action-btn:hover { background: var(--c-blue-light); color: var(--c-blue); }
+  .cat-action-btn.danger:hover { background: #FEE2E2; color: #DC2626; }
+  .cat-children { padding-left: 22px; border-left: 1px dashed var(--c-border); margin-left: 7px; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="nav-item active" data-page="price" onclick="showPage('price')">
+        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="11" height="10" rx="1.5"/><path d="M1.5 6h11"/><path d="M5 2.5v10"/></svg>
+        价格参考库
+      </div>
+      <div class="nav-item" data-page="log" onclick="showPage('log')">
+        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7.5" cy="7.5" r="6"/><path d="M7.5 4v3.5l2.5 1.5"/></svg>
+        操作日志
+      </div>
+      <div class="nav-item" data-page="category" onclick="showPage('category')">
+        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2" width="5" height="5" rx="1"/><rect x="1.5" y="9" width="5" height="4" rx="1"/><path d="M6.5 4.5h3a1.5 1.5 0 011.5 1.5v0M6.5 11h3a1.5 1.5 0 001.5-1.5v0"/><rect x="10.5" y="2.5" width="3" height="3" rx="0.8"/><rect x="10.5" y="9.5" width="3" height="3" rx="0.8"/></svg>
+        商品类别维护
+      </div>
+      <div class="sidebar-divider"></div>
+      <div class="nav-item" id="navItemRecords" data-page="price-records" onclick="showPage('price-records')">
+        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="1.5" width="11" height="12" rx="1.5"/><path d="M4.5 5h6M4.5 8h6M4.5 11h3"/></svg>
+        价格调整记录
+      </div>
+      <div class="nav-item" id="navItemApproval" data-page="price-approval" onclick="showPage('price-approval')">
+        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 7.5l1.8 1.8L10.5 5.5"/><circle cx="7.5" cy="7.5" r="6"/></svg>
+        价格调整审批
+        <span class="nav-badge" id="navApprovalCount" style="display:none;">0</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ═══ Page: 价格参考库 ═══ -->
+    <div class="page active" id="page-price">
+
+      <div class="page-header">
+        <div>
+          <div class="page-title">价格参考库</div>
+          <div class="page-subtitle">维护各类商品的参考含税单价与规格信息，支持多人在线协作编辑</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="filter-bar">
+          <div class="filter-row">
+            <div class="filter-item">
+              <label class="filter-label">商品名称</label>
+              <input class="form-control" style="width:150px;" placeholder="请输入商品名称" id="fName" />
+            </div>
+            <div class="filter-item">
+              <label class="filter-label">物资编码</label>
+              <input class="form-control" style="width:130px;" placeholder="请输入物资编码" id="fCode" />
+            </div>
+            <div class="filter-item">
+              <label class="filter-label">商品类别</label>
+              <select class="form-control" style="width:130px;" id="fType" onchange="onFilterTypeChange()">
+                <option value="">全部类别</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label class="filter-label">子分类</label>
+              <select class="form-control" style="width:130px;" id="fSubType">
+                <option value="">全部子分类</option>
+              </select>
+            </div>
+            <div class="hstack" style="margin-left:auto;align-self:flex-end;">
+              <button class="btn btn-outline btn-sm" onclick="applyFilter()">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5" cy="5" r="3.5"/><path d="M10 10l-2.2-2.2"/></svg>
+                查询
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="openEditor('new')">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.5 2v9M2 6.5h9"/></svg>
+                新建
+              </button>
+              <button class="btn btn-outline btn-sm" id="toolbarEditBtn" disabled onclick="editSelected()">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 1l2 2-7 7H2V8l7-7z"/></svg>
+                编辑
+              </button>
+              <button class="btn btn-outline btn-sm" id="toolbarDeleteBtn" disabled onclick="batchDelete()">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 3h8M5 3V1.5h2V3M4.5 3l.5 7M7.5 3l-.5 7"/></svg>
+                删除
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="openImportModal()">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 1v7M3.5 5.5L6 8l2.5-2.5"/><path d="M1.5 9.5v1a1 1 0 001 1h7a1 1 0 001-1v-1"/></svg>
+                导入
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="exportData()">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 8V1M3.5 3.5L6 1l2.5 2.5"/><path d="M1.5 9.5v1a1 1 0 001 1h7a1 1 0 001-1v-1"/></svg>
+                导出
+              </button>
+            </div>
+          </div>
+          <div class="filter-row">
+            <div class="filter-item">
+              <label class="filter-label">规格参数</label>
+              <input class="form-control" style="width:130px;" placeholder="请输入规格" id="fSpec" />
+            </div>
+            <div class="filter-item">
+              <label class="filter-label">价格区间（元）</label>
+              <div class="price-range">
+                <input class="form-control" type="number" placeholder="最低" id="fPriceMin" />
+                <span class="text-muted">—</span>
+                <input class="form-control" type="number" placeholder="最高" id="fPriceMax" />
+              </div>
+            </div>
+            <div class="filter-item">
+              <label class="filter-label">品牌</label>
+              <input class="form-control" style="width:120px;" placeholder="请输入品牌" id="fBrand" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="11" height="10" rx="1.5"/><path d="M1.5 6h11"/></svg>
+            商品价格列表
+            <span class="text-muted" style="font-weight:400;font-size:12px;" id="resultCount">共 0 条</span>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width:36px;"><div class="checkbox" id="selectAllBox" onclick="toggleSelectAll()"></div></th>
+                  <th style="width:48px;">序号</th>
+                  <th>商品名称</th>
+                  <th>商品类型</th>
+                  <th>子分类</th>
+                  <th>物资编码</th>
+                  <th>规格参数</th>
+                  <th>参考含税单价</th>
+                  <th>税率</th>
+                  <th>单位</th>
+                  <th>品牌</th>
+                  <th>备注</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"><!-- rendered by JS --></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="pagination">
+          <span class="text-muted" id="pageInfo">暂无数据</span>
+          <div class="hstack" id="pageBtns"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Page: 操作日志 ═══ -->
+    <div class="page" id="page-log">
+      <div class="page-header">
+        <div>
+          <div class="page-title">操作日志</div>
+          <div class="page-subtitle">价格参考库的全部新建 / 编辑 / 删除 / 导入记录</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="filter-bar">
+          <div class="filter-row">
+            <div class="filter-item">
+              <label class="filter-label">操作人</label>
+              <input class="form-control" style="width:130px;" placeholder="请输入操作人" id="lOperator" />
+            </div>
+            <div class="filter-item">
+              <label class="filter-label">操作类型</label>
+              <select class="form-control" style="width:130px;" id="lAction">
+                <option value="">全部类型</option>
+                <option value="新建">新建</option>
+                <option value="编辑">编辑</option>
+                <option value="删除">删除</option>
+                <option value="导入">导入</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label class="filter-label">商品名称 / 编码</label>
+              <input class="form-control" style="width:160px;" placeholder="请输入商品名称或编码" id="lProduct" />
+            </div>
+            <div class="filter-item" style="flex-direction:row;gap:8px;">
+              <button class="btn btn-primary btn-sm" onclick="applyLogFilter()">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5" cy="5" r="3.5"/><path d="M10 10l-2.2-2.2"/></svg>
+                查询
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="resetLogFilter()">重置</button>
+            </div>
+            <span class="text-muted" style="margin-left:auto;font-size:12px;align-self:center;" id="logCount"></span>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="log-table-wrap">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th>操作时间</th>
+                  <th>操作人</th>
+                  <th>操作类型</th>
+                  <th>商品信息</th>
+                  <th>变更详情</th>
+                </tr>
+              </thead>
+              <tbody id="logTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Page: 商品类别维护 ═══ -->
+    <div class="page" id="page-category">
+      <div class="page-header">
+        <div>
+          <div class="page-title">商品类别维护</div>
+          <div class="page-subtitle">维护商品类型、子分类等多级分类结构，层级不限，可在任意节点下继续添加下级</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addRootCategory()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.5 2v9M2 6.5h9"/></svg>
+          新增一级分类
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2" width="5" height="5" rx="1"/><rect x="1.5" y="9" width="5" height="4" rx="1"/><rect x="10.5" y="2.5" width="3" height="3" rx="0.8"/><rect x="10.5" y="9.5" width="3" height="3" rx="0.8"/></svg>
+            分类结构
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="cat-tree" id="catTree"><!-- rendered by JS --></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Page: 价格调整记录 ═══ -->
+    <div class="page" id="page-price-records">
+      <div class="page-header">
+        <div>
+          <div class="page-title">价格调整记录</div>
+          <div class="page-subtitle">查看全部采购员提交的商品价格调整申请及审核状态</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="log-table-wrap">
+            <table class="log-table req-table">
+              <thead>
+                <tr>
+                  <th>商品名称</th>
+                  <th>商品分类</th>
+                  <th>子分类</th>
+                  <th>变更内容</th>
+                  <th>提交人</th>
+                  <th>提交组织</th>
+                  <th>提交时间</th>
+                  <th>状态</th>
+                  <th>审批信息</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Page: 价格调整审批 ═══ -->
+    <div class="page" id="page-price-approval">
+      <div class="page-header">
+        <div>
+          <div class="page-title">价格调整审批</div>
+          <div class="page-subtitle">审核采购员提交的商品价格调整申请</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 7.5l1.8 1.8L10.5 5.5"/><circle cx="7.5" cy="7.5" r="6"/></svg>
+            待审批列表
+          </div>
+          <div class="hstack">
+            <button class="btn btn-success btn-sm" id="toolbarApproveBtn" disabled onclick="approveSelected()">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="5"/><path d="M3.5 6.2l1.8 1.8L8.5 4.3"/></svg>
+              通过
+            </button>
+            <button class="btn btn-danger btn-sm" id="toolbarRejectBtn" disabled onclick="rejectSelected()">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="5"/><path d="M4 4l4 4M8 4l-4 4"/></svg>
+              拒绝
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="log-table-wrap">
+            <table class="log-table req-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;"><div class="checkbox" id="approvalSelectAllBox" onclick="toggleSelectAllReqs()"></div></th>
+                  <th>商品名称</th>
+                  <th>商品分类</th>
+                  <th>子分类</th>
+                  <th>变更内容</th>
+                  <th>提交人</th>
+                  <th>提交组织</th>
+                  <th>提交时间</th>
+                  <th>状态</th>
+                  <th>审批信息</th>
+                </tr>
+              </thead>
+              <tbody id="approvalTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ─── Editor Modal (新建/编辑商品) ─── -->
+<div class="modal-overlay" id="editorOverlay" onclick="if(event.target===this) closeEditor()">
+  <div class="modal modal-form">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="editorTitle">新建商品</div>
+        <div class="modal-sub" id="editorSub">填写商品价格基础信息</div>
+      </div>
+      <div class="modal-close" onclick="closeEditor()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l10 10M12 2L2 12"/></svg>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="collab-notice" id="collabNotice" style="display:none;">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="5.5"/><path d="M7 4v3l2 1.5"/></svg>
+        <span id="collabNoticeText">该商品当前由 王芳 正在编辑，保存可能产生冲突</span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label class="form-label">商品名称 <span class="req">*</span></label>
+          <input class="form-control" id="pName" placeholder="请输入商品名称" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">物资编码 <span class="req">*</span></label>
+          <input class="form-control" id="pCode" placeholder="如：WZ-00128" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">商品类型 <span class="req">*</span></label>
+        <div class="tag-selector" id="typeSelector"><!-- rendered by JS --></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">子分类</label>
+          <select class="form-control" id="pSubType">
+            <option value="">请先选择商品类型</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">规格参数</label>
+          <input class="form-control" id="pSpec" placeholder="如：A4 / 80g / 500张" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">品牌<span class="text-muted" style="font-weight:400;margin-left:4px;">（同一商品可对应多个品牌，可多选）</span></label>
+        <div class="tag-selector" id="brandSelector"><!-- rendered by JS --></div>
+        <div class="hstack" style="margin-top:4px;">
+          <input class="form-control" id="pBrandCustom" placeholder="输入其他品牌后点击添加" style="height:32px;width:200px;" />
+          <button class="btn btn-outline btn-sm" type="button" onclick="addCustomBrand()">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2v8M2 6h8"/></svg>
+            添加品牌
+          </button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">参考含税单价 <span class="req">*</span></label>
+          <div class="unit-suffix"><input class="form-control" type="number" id="pPrice" placeholder="0.00" /><span>元</span></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">税率</label>
+          <div class="unit-suffix"><input class="form-control" type="number" id="pTaxRate" placeholder="13" /><span>%</span></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">单位</label>
+          <input class="form-control" id="pUnit" placeholder="如：个 / 箱 / 件" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">备注</label>
+        <textarea class="form-control" id="pRemark" placeholder="补充说明信息…"></textarea>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeEditor()">取消</button>
+      <button class="btn btn-primary" onclick="saveProduct()">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7l3.5 3.5L11 3"/></svg>
+        保存
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Import Modal ─── -->
+<div class="modal-overlay" id="importOverlay" onclick="if(event.target===this) closeImportModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">导入商品价格信息</div>
+      <div class="modal-close" onclick="closeImportModal()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l10 10M12 2L2 12"/></svg>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="template-row">
+        <div class="left">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#2563EB" stroke-width="1.4"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5"/><path d="M5 6h6M5 9h6M5 12h4"/></svg>
+          商品价格导入模板.xlsx
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="downloadTemplate()">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 8V1M3.5 3.5L6 1l2.5 2.5"/><path d="M1.5 9.5v1a1 1 0 001 1h7a1 1 0 001-1v-1"/></svg>
+          下载模板
+        </button>
+      </div>
+      <div class="upload-zone" onclick="simulateUpload()">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M14 18V6M8 11l6-6 6 6"/><path d="M5 21h18"/></svg>
+        <div style="font-size:14px;font-weight:500;">点击或拖拽文件到此处上传</div>
+        <div style="font-size:14px;">支持 .xlsx / .xls 文件，单次最多导入 2000 条</div>
+      </div>
+      <div id="uploadResult" style="display:none;font-size:14px;color:var(--c-success);align-items:center;gap:6px;">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5.5"/><path d="M4.5 7l2 2 3-4"/></svg>
+        <span id="uploadResultText"></span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeImportModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmImport()">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Generic Confirm Modal ─── -->
+<div class="modal-overlay" id="confirmOverlay" onclick="if(event.target===this) closeConfirm()">
+  <div class="modal confirm-modal">
+    <div class="confirm-body">
+      <div class="confirm-icon" id="confirmIcon">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.5"/><path d="M10 6v5M10 13.5h.01"/></svg>
+      </div>
+      <div>
+        <div class="confirm-title" id="confirmTitle">确认操作</div>
+        <div class="confirm-text" id="confirmText">确定要执行该操作吗？</div>
+      </div>
+    </div>
+    <div class="confirm-foot">
+      <button class="btn btn-outline" onclick="closeConfirm()">取消</button>
+      <button class="btn btn-primary" id="confirmActionBtn" onclick="runPendingConfirm()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Prompt Modal（用于类别新增/重命名） ─── -->
+<div class="modal-overlay" id="promptOverlay" onclick="if(event.target===this) closePrompt()">
+  <div class="modal" style="width:380px;">
+    <div class="modal-head">
+      <div class="modal-title" id="promptTitle">新增分类</div>
+      <div class="modal-close" onclick="closePrompt()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l10 10M12 2L2 12"/></svg>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" id="promptLabel">分类名称</label>
+        <input class="form-control" id="promptInput" placeholder="请输入名称" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closePrompt()">取消</button>
+      <button class="btn btn-primary" id="promptConfirmBtn" onclick="confirmPrompt()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-icon">✓</span>
+  <span id="toastMsg">操作成功</span>
+</div>
+
+<script>
+  // ─── Type styling ───
+  const typeTagClass = {
+    "办公类":"tag-blue", "食品类":"tag-green", "工业类":"tag-amber", "服务类":"tag-purple",
+    "施工类":"tag-red", "广告类":"tag-cyan", "轨道车辆":"tag-indigo", "轨道供电":"tag-indigo",
+    "轨道机电":"tag-gray", "公交车用配件":"tag-orange", "公务车配件":"tag-pink"
+  };
+
+  let brands = ["得力","晨光","齐心","三菱","海尔","美的","中车","西门子","ABB","正大","金龙鱼","其他"];
+  const units = ["个","箱","件","包","套","台","米","公斤","张"];
+
+  // L1 商品类型 → L2 子分类 → L3 具体商品（用于生成测试数据 & 分类树种子数据）
+  const typeSubTypeMap = {
+    "办公类": {
+      "办公用品": ["签字笔","白板笔","订书机"],
+      "文件档案管理": ["蓝色塑料档案盒","牛皮纸档案盒","拉杆夹","黑色快劳夹","透明文件袋"],
+      "桌面用品": ["计算器","笔筒","鼠标垫"],
+      "办公本簿": ["A4复印纸","笔记本","便签纸"]
+    },
+    "食品类": {
+      "饮用水饮料": ["瓶装矿泉水","速溶咖啡"],
+      "粮油副食": ["桶装食用油","袋装大米"],
+      "休闲食品": ["盒装饼干"]
+    },
+    "工业类": {
+      "五金紧固件": ["不锈钢螺栓","轴承"],
+      "润滑及密封件": ["液压油","密封圈","润滑脂"]
+    },
+    "服务类": {
+      "设备维保服务": ["设备保养服务"],
+      "物业服务": ["清洁服务","物业巡检服务"],
+      "软件运维服务": ["软件维护服务"]
+    },
+    "施工类": {
+      "建筑材料": ["水泥","钢筋","砂石料"],
+      "防水工程材料": ["防水涂料"]
+    },
+    "广告类": {
+      "户外广告制作": ["户外灯箱","展架"],
+      "印刷品": ["宣传册印刷"],
+      "数字显示设备": ["LED显示屏"]
+    },
+    "轨道车辆": {
+      "走行部部件": ["转向架","车钩缓冲器"],
+      "车体附件": ["受电弓","车门系统"]
+    },
+    "轨道供电": {
+      "接触网部件": ["接触网导线","绝缘子"],
+      "配电设备": ["隔离开关"]
+    },
+    "轨道机电": {
+      "电梯扶梯部件": ["扶梯驱动单元"],
+      "通风空调设备": ["通风机组"],
+      "信号设备": ["信号继电器"]
+    },
+    "公交车用配件": {
+      "制动系统配件": ["刹车片","轮胎"],
+      "滤清系统配件": ["空气滤芯"],
+      "电气配件": ["车载读卡器"]
+    },
+    "公务车配件": {
+      "保养易损件": ["机油滤芯","雨刮片","火花塞"],
+      "电气配件": ["蓄电池"]
+    }
+  };
+
+  function rand(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function randBrands() {
+    const count = 1 + Math.floor(Math.random()*3);
+    const pool = brands.filter(b => b !== "其他");
+    const picked = [];
+    while (picked.length < count && picked.length < pool.length) {
+      const b = rand(pool);
+      if (!picked.includes(b)) picked.push(b);
+    }
+    return picked;
+  }
+
+  // ─── 分类树（无限层级） ───
+  let catIdSeq = 1;
+  let categoryTree = [];
+  (function seedCategoryTree() {
+    categoryTree = Object.keys(typeSubTypeMap).map(typeName => ({
+      id: catIdSeq++, name: typeName, collapsed: true,
+      children: Object.keys(typeSubTypeMap[typeName]).map(subName => ({
+        id: catIdSeq++, name: subName, collapsed: true,
+        children: typeSubTypeMap[typeName][subName].map(itemName => ({
+          id: catIdSeq++, name: itemName, collapsed: true, children: []
+        }))
+      }))
+    }));
+  })();
+
+  function findCatNode(id, nodes) {
+    nodes = nodes || categoryTree;
+    for (const n of nodes) {
+      if (n.id === id) return n;
+      const found = findCatNode(id, n.children);
+      if (found) return found;
+    }
+    return null;
+  }
+  function findCatParentArray(id, nodes) {
+    nodes = nodes || categoryTree;
+    for (const n of nodes) {
+      if (n.id === id) return nodes;
+      const found = findCatParentArray(id, n.children);
+      if (found) return found;
+    }
+    return null;
+  }
+  function findCatByName(name) { return categoryTree.find(n => n.name === name); }
+
+  // ─── 商品数据 ───
+  let allProducts = [];
+  (function seed() {
+    let id = 1;
+    Object.keys(typeSubTypeMap).forEach(type => {
+      Object.keys(typeSubTypeMap[type]).forEach(subType => {
+        typeSubTypeMap[type][subType].forEach(n => {
+          for (let i=0;i<2;i++) {
+            allProducts.push({
+              id: id,
+              name: i===0 ? n : `${n}（${rand(["升级款","加厚版","经济型","标准型"])}）`,
+              type: type,
+              subType: subType,
+              code: "WZ-" + String(10000+id).slice(1),
+              spec: rand(["A4/80g","500×500mm","Φ12×60","定制规格","标准规格","1.5L/瓶"]),
+              price: (Math.random()*900+10).toFixed(2),
+              taxRate: rand([13,9,6,3]),
+              unit: rand(units),
+              brands: randBrands(),
+              remark: i===0 ? "" : "长期合作供应商",
+            });
+            id++;
+          }
+        });
+      });
+    });
+  })();
+
+  // simulate concurrent editors on a few rows
+  const editingMap = { };
+  (function seedEditing(){
+    const editors = [{name:"王芳",color:"#7C3AED"},{name:"李明",color:"#059669"},{name:"陈思",color:"#D97706"}];
+    [3,11,27].forEach((idx,i) => { if (allProducts[idx]) editingMap[allProducts[idx].id] = editors[i]; });
+  })();
+
+  // ─── Role（当前固定为管理员，拥有最高权限） ───
+  const currentRole = "admin";
+  const ROLE_NAMES = { admin: "张伟", purchaser: "李小帅" };
+  function currentUserName() { return ROLE_NAMES[currentRole]; }
+
+  // ─── Operation Logs ───
+  let logs = [];
+  let logIdSeq = 1;
+
+  function addLog(action, product, before, after, extra) {
+    logs.unshift({
+      id: logIdSeq++,
+      time: new Date().toISOString().slice(0,19).replace("T"," "),
+      operator: currentUserName(),
+      action: action,
+      productName: product.name,
+      productCode: product.code,
+      before: before || null,
+      after: after || null,
+      extra: extra || "",
+    });
+  }
+
+  (function seedLogs() {
+    const seedOperators = ["王芳","李明","陈思","张伟"];
+    const seedActions = [
+      { action:"新建", p: allProducts[5], before:null, after: {...allProducts[5]} },
+      { action:"编辑", p: allProducts[3], before: {...allProducts[3], price:"168.00", taxRate:9}, after: {...allProducts[3]} },
+      { action:"编辑", p: allProducts[11], before: {...allProducts[11], brands:["其他"]}, after: {...allProducts[11]} },
+      { action:"删除", p: { id:9999, name:"一次性纸杯（已下架）", code:"WZ-09231", type:"食品类", subType:"休闲食品", spec:"50只/包", price:"12.50", taxRate:13, unit:"包", brands:["其他"], remark:"" }, before: { name:"一次性纸杯（已下架）", code:"WZ-09231", type:"食品类", subType:"休闲食品", spec:"50只/包", price:"12.50", taxRate:13, unit:"包", brands:["其他"], remark:"" }, after:null },
+      { action:"导入", p: { name:"批量导入", code:"-" }, before:null, after:null, extra:"批量导入 86 条商品价格信息" },
+      { action:"编辑", p: allProducts[27], before: {...allProducts[27], spec:"普通规格", unit:"个"}, after: {...allProducts[27]} },
+    ];
+    seedActions.forEach((item, i) => {
+      const daysAgo = (seedActions.length - i) * 1;
+      const d = new Date(Date.now() - daysAgo*86400000 - i*3600000);
+      logs.push({
+        id: logIdSeq++,
+        time: d.toISOString().slice(0,19).replace("T"," "),
+        operator: seedOperators[i % seedOperators.length],
+        action: item.action,
+        productName: item.p.name,
+        productCode: item.p.code,
+        before: item.before,
+        after: item.after,
+        extra: item.extra || "",
+      });
+    });
+    logs.sort((a,b) => b.time.localeCompare(a.time));
+  })();
+
+  // ─── 价格调整申请（采购员提交 → 管理员审批） ───
+  let priceChangeRequests = [];
+  let reqIdSeq = 1;
+  const reqDiffFields = ["price","taxRate","spec","unit","subType","brands","remark"];
+
+  function summarizeChange(before, after) {
+    const parts = [];
+    reqDiffFields.forEach(f => {
+      const b = fmtVal(f, before[f]);
+      const a = fmtVal(f, after[f]);
+      if (b !== a) parts.push(`${fieldLabels[f]}：${b} → ${a}`);
+    });
+    return parts.length ? parts.join("；") : "无字段变化";
+  }
+
+  const ORG_BY_NAME = { "李小帅":"一分公司", "王芳":"二分公司", "陈思":"三分公司", "李明":"四分公司", "张伟":"总部" };
+
+  function submitPriceChangeRequest(product, before, after) {
+    priceChangeRequests.unshift({
+      id: reqIdSeq++,
+      productId: product.id,
+      productName: product.name,
+      productCode: product.code,
+      before, after,
+      submittedBy: currentUserName(),
+      submittedOrg: ORG_BY_NAME[currentUserName()] || "—",
+      submittedAt: new Date().toISOString().slice(0,19).replace("T"," "),
+      status: "待审核",
+      reviewedBy: "", reviewedAt: ""
+    });
+    updateApprovalBadge();
+  }
+
+  function updateApprovalBadge() {
+    const count = priceChangeRequests.filter(r => r.status === "待审核").length;
+    const badge = document.getElementById("navApprovalCount");
+    badge.style.display = count > 0 ? "" : "none";
+    badge.textContent = count;
+  }
+
+  (function seedPriceChangeRequests() {
+    const samples = [
+      { p: allProducts[7], days: 1, status: "待审核", by: "李小帅" },
+      { p: allProducts[15], days: 2, status: "已通过", by: "王芳" },
+      { p: allProducts[20], days: 3, status: "已拒绝", by: "陈思" },
+      { p: allProducts[33], days: 1, status: "待审核", by: "李明" },
+    ];
+    samples.forEach(s => {
+      if (!s.p) return;
+      const before = { ...s.p, price: (Number(s.p.price) - 20).toFixed(2) };
+      const after = { ...s.p };
+      const d = new Date(Date.now() - s.days*86400000);
+      priceChangeRequests.push({
+        id: reqIdSeq++,
+        productId: s.p.id,
+        productName: s.p.name,
+        productCode: s.p.code,
+        before, after,
+        submittedBy: s.by,
+        submittedOrg: ORG_BY_NAME[s.by] || "—",
+        submittedAt: d.toISOString().slice(0,19).replace("T"," "),
+        status: s.status,
+        reviewedBy: s.status === "待审核" ? "" : "张伟",
+        reviewedAt: s.status === "待审核" ? "" : d.toISOString().slice(0,19).replace("T"," "),
+      });
+    });
+  })();
+
+  function nameCell(r) {
+    return `
+      <div class="log-product-name">${r.productName}</div>
+      <div class="log-product-code">${r.productCode}</div>`;
+  }
+  function categoryCell(r) {
+    const cls = typeTagClass[r.after.type] || "tag-gray";
+    return `<span class="tag ${cls}">${r.after.type}</span>`;
+  }
+  function subTypeCell(r) {
+    return r.after.subType || "—";
+  }
+
+  function renderPriceRecords() {
+    const tbody = document.getElementById("recordsTableBody");
+    const list = currentRole === "admin"
+      ? priceChangeRequests
+      : priceChangeRequests.filter(r => r.submittedBy === currentUserName());
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon" style="font-size:28px;">📝</div>暂无价格调整记录</div></td></tr>`;
+      return;
+    }
+    const statusCls = { "待审核":"tag-amber", "已通过":"tag-green", "已拒绝":"tag-red" };
+    tbody.innerHTML = list.map(r => `
+      <tr>
+        <td>${nameCell(r)}</td>
+        <td>${categoryCell(r)}</td>
+        <td class="text-muted">${subTypeCell(r)}</td>
+        <td class="text-muted">${summarizeChange(r.before, r.after)}</td>
+        <td><div class="log-operator">${r.submittedBy}</div></td>
+        <td class="text-muted">${r.submittedOrg || "—"}</td>
+        <td class="log-time">${r.submittedAt}</td>
+        <td><span class="tag ${statusCls[r.status]}">${r.status}</span></td>
+        <td class="text-muted nowrap-cell">${r.reviewedBy ? `${r.reviewedBy} · ${r.reviewedAt}` : "—"}</td>
+      </tr>
+    `).join("");
+  }
+
+  let selectedReqs = new Set();
+
+  function renderPriceApproval() {
+    const tbody = document.getElementById("approvalTableBody");
+    if (!priceChangeRequests.length) {
+      tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="empty-icon" style="font-size:28px;">📝</div>暂无价格调整申请</div></td></tr>`;
+      updateApprovalToolbarBtns();
+      return;
+    }
+    const statusCls = { "待审核":"tag-amber", "已通过":"tag-green", "已拒绝":"tag-red" };
+    const sorted = priceChangeRequests.slice().sort((a,b) => (a.status==="待审核"?0:1) - (b.status==="待审核"?0:1));
+    tbody.innerHTML = sorted.map(r => `
+      <tr>
+        <td><div class="checkbox${selectedReqs.has(r.id)?' checked':''}" onclick="toggleReqRow(${r.id})"></div></td>
+        <td>${nameCell(r)}</td>
+        <td>${categoryCell(r)}</td>
+        <td class="text-muted">${subTypeCell(r)}</td>
+        <td class="text-muted">${summarizeChange(r.before, r.after)}</td>
+        <td><div class="log-operator">${r.submittedBy}</div></td>
+        <td class="text-muted">${r.submittedOrg || "—"}</td>
+        <td class="log-time">${r.submittedAt}</td>
+        <td><span class="tag ${statusCls[r.status]}">${r.status}</span></td>
+        <td class="text-muted nowrap-cell">${r.reviewedBy ? `${r.reviewedBy} · ${r.reviewedAt}` : "—"}</td>
+      </tr>
+    `).join("");
+    updateApprovalToolbarBtns();
+  }
+
+  function toggleReqRow(id) {
+    selectedReqs.has(id) ? selectedReqs.delete(id) : selectedReqs.add(id);
+    renderPriceApproval();
+  }
+
+  function toggleSelectAllReqs() {
+    const ids = priceChangeRequests.map(r => r.id);
+    const allChecked = ids.every(id => selectedReqs.has(id));
+    ids.forEach(id => allChecked ? selectedReqs.delete(id) : selectedReqs.add(id));
+    renderPriceApproval();
+  }
+
+  function updateApprovalToolbarBtns() {
+    const pendingSelected = Array.from(selectedReqs).some(id => {
+      const r = priceChangeRequests.find(x => x.id === id);
+      return r && r.status === "待审核";
+    });
+    document.getElementById("toolbarApproveBtn").disabled = !pendingSelected;
+    document.getElementById("toolbarRejectBtn").disabled = !pendingSelected;
+  }
+
+  function doApprove(r) {
+    const p = allProducts.find(x => x.id === r.productId);
+    if (p) {
+      const before = {...p};
+      Object.assign(p, r.after);
+      addLog("编辑", p, before, {...p}, `经 ${currentUserName()} 审批通过（提交人：${r.submittedBy}）`);
+    }
+    r.status = "已通过";
+    r.reviewedBy = currentUserName();
+    r.reviewedAt = new Date().toISOString().slice(0,19).replace("T"," ");
+  }
+
+  function doReject(r) {
+    r.status = "已拒绝";
+    r.reviewedBy = currentUserName();
+    r.reviewedAt = new Date().toISOString().slice(0,19).replace("T"," ");
+  }
+
+  function approveSelected() {
+    const targets = priceChangeRequests.filter(r => selectedReqs.has(r.id) && r.status === "待审核");
+    if (!targets.length) return;
+    openConfirm({
+      type: "primary",
+      title: "通过价格调整申请",
+      text: `确定要通过选中的 ${targets.length} 条价格调整申请吗？通过后将更新对应商品价格信息。`,
+      confirmText: "确认通过",
+      onConfirm: () => {
+        targets.forEach(doApprove);
+        selectedReqs.clear();
+        renderPriceApproval();
+        updateApprovalBadge();
+        filtered = allProducts.slice();
+        renderTable();
+        showToast("已通过选中的价格调整申请");
+      }
+    });
+  }
+
+  function rejectSelected() {
+    const targets = priceChangeRequests.filter(r => selectedReqs.has(r.id) && r.status === "待审核");
+    if (!targets.length) return;
+    openConfirm({
+      type: "danger",
+      title: "拒绝价格调整申请",
+      text: `确定要拒绝选中的 ${targets.length} 条价格调整申请吗？`,
+      confirmText: "确认拒绝",
+      onConfirm: () => {
+        targets.forEach(doReject);
+        selectedReqs.clear();
+        renderPriceApproval();
+        updateApprovalBadge();
+        showToast("已拒绝选中的价格调整申请");
+      }
+    });
+  }
+
+  let filtered = allProducts.slice();
+  let selected = new Set();
+  let pageSize = 10;
+  let currentPage = 1;
+
+  const fieldLabels = { name:"商品名称", type:"商品类型", subType:"子分类", code:"物资编码", spec:"规格参数", price:"参考含税单价", taxRate:"税率", unit:"单位", brands:"品牌", remark:"备注" };
+
+  function fmtVal(field, v) {
+    if (field === "brands") return (Array.isArray(v) && v.length) ? v.join("、") : "—";
+    if (v === undefined || v === null || v === "") return "—";
+    if (field === "price") return "¥" + Number(v).toFixed(2);
+    if (field === "taxRate") return v + "%";
+    return v;
+  }
+
+  // ─── Page switching ───
+  function showPage(name) {
+    if (name === "price-approval" && currentRole !== "admin") name = "price-records";
+    document.querySelectorAll(".page").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
+    document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.page === name));
+    if (name === "log") { filteredLogs = logs.slice(); renderLogs(); }
+    if (name === "category") { renderCategoryTree(); }
+    if (name === "price") { renderTable(); }
+    if (name === "price-records") { renderPriceRecords(); }
+    if (name === "price-approval") { renderPriceApproval(); }
+  }
+
+  // ─── Stats ───
+  function updateStats() {
+    // 商品数量徽标已移除，保留空函数以兼容现有调用
+  }
+
+  // ─── Type / SubType option rendering (derived from categoryTree) ───
+  function refreshTypeOptions() {
+    const fType = document.getElementById("fType");
+    const curVal = fType.value;
+    fType.innerHTML = '<option value="">全部类别</option>' +
+      categoryTree.map(n => `<option value="${n.name}">${n.name}</option>`).join("");
+    fType.value = categoryTree.some(n => n.name === curVal) ? curVal : "";
+    refreshFilterSubTypeOptions();
+
+    const typeSelector = document.getElementById("typeSelector");
+    const selectedName = typeSelector ? (typeSelector.querySelector(".tag-opt.selected")||{}).textContent : null;
+    typeSelector.innerHTML = categoryTree.map(n =>
+      `<div class="tag-opt${n.name===selectedName?' selected':''}" onclick="selectType(this)">${n.name}</div>`
+    ).join("");
+    updateStats();
+  }
+
+  function refreshFilterSubTypeOptions() {
+    const typeName = document.getElementById("fType").value;
+    const fSubType = document.getElementById("fSubType");
+    const curVal = fSubType.value;
+    const node = typeName ? findCatByName(typeName) : null;
+    const children = node ? node.children : [].concat(...categoryTree.map(n => n.children));
+    const names = [...new Set(children.map(c => c.name))];
+    fSubType.innerHTML = '<option value="">全部子分类</option>' + names.map(n => `<option value="${n}">${n}</option>`).join("");
+    fSubType.value = names.includes(curVal) ? curVal : "";
+  }
+
+  function onFilterTypeChange() { refreshFilterSubTypeOptions(); }
+
+  function refreshEditorSubTypeOptions(typeName, selectedSubType) {
+    const sel = document.getElementById("pSubType");
+    const node = typeName ? findCatByName(typeName) : null;
+    if (!node || !node.children.length) {
+      sel.innerHTML = '<option value="">无子分类</option>';
+      return;
+    }
+    sel.innerHTML = node.children.map(c => `<option value="${c.name}">${c.name}</option>`).join("");
+    if (selectedSubType && node.children.some(c => c.name === selectedSubType)) sel.value = selectedSubType;
+  }
+
+  // ─── Table render ───
+  function renderTable() {
+    const tbody = document.getElementById("tableBody");
+    const start = (currentPage-1)*pageSize;
+    const pageItems = filtered.slice(start, start+pageSize);
+    document.getElementById("resultCount").textContent = `共 ${filtered.length} 条`;
+    document.getElementById("pageInfo").textContent =
+      filtered.length ? `显示第 ${start+1}–${Math.min(start+pageSize, filtered.length)} 条，共 ${filtered.length} 条` : "暂无数据";
+
+    renderPageBtns();
+    updateStats();
+
+    if (!pageItems.length) {
+      tbody.innerHTML = `<tr><td colspan="12"><div class="empty-state"><div class="empty-icon" style="font-size:28px;">📦</div>未找到匹配的商品信息</div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = pageItems.map((p, i) => {
+      const editor = editingMap[p.id];
+      const cls = typeTagClass[p.type] || "tag-gray";
+      return `<tr class="${editor?'row-locked':''}">
+        <td><div class="checkbox${selected.has(p.id)?' checked':''}" onclick="toggleRow(${p.id})"></div></td>
+        <td class="text-muted">${start+i+1}</td>
+        <td>
+          <div class="prod-name">${p.name}</div>
+          ${editor ? `<div class="editing-badge" style="margin-top:4px;"><span class="editing-dot"></span>${editor.name} 正在编辑</div>` : ""}
+        </td>
+        <td><span class="tag ${cls}">${p.type}</span></td>
+        <td class="text-muted">${p.subType || "—"}</td>
+        <td><span class="prod-code">${p.code}</span></td>
+        <td class="text-muted">${p.spec}</td>
+        <td><span class="price-val">¥${Number(p.price).toFixed(2)}</span></td>
+        <td class="text-muted">${p.taxRate}%</td>
+        <td class="text-muted">${p.unit}</td>
+        <td>${(p.brands||[]).map(b => `<span class="tag tag-gray" style="margin:1px 3px 1px 0;">${b}</span>`).join("") || '<span class="text-muted">—</span>'}</td>
+        <td class="text-muted" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.remark || "—"}</td>
+      </tr>`;
+    }).join("");
+
+    updateBatchBtn();
+  }
+
+  function renderPageBtns() {
+    const wrap = document.getElementById("pageBtns");
+    const max = Math.max(1, Math.ceil(filtered.length / pageSize));
+    let html = `<div class="page-btn" onclick="prevPage()">‹</div>`;
+    for (let i=1;i<=max;i++) html += `<div class="page-btn${i===currentPage?' active':''}" onclick="goToPage(${i})">${i}</div>`;
+    html += `<div class="page-btn" onclick="nextPage()">›</div>`;
+    wrap.innerHTML = html;
+  }
+
+  function goToPage(n) { currentPage = n; renderTable(); }
+
+  function toggleRow(id) {
+    selected.has(id) ? selected.delete(id) : selected.add(id);
+    renderTable();
+  }
+
+  function toggleSelectAll() {
+    const start = (currentPage-1)*pageSize;
+    const pageIds = filtered.slice(start, start+pageSize).map(p=>p.id);
+    const allChecked = pageIds.every(id => selected.has(id));
+    pageIds.forEach(id => allChecked ? selected.delete(id) : selected.add(id));
+    document.getElementById("selectAllBox").classList.toggle("checked", !allChecked);
+    renderTable();
+  }
+
+  function updateBatchBtn() {
+    document.getElementById("toolbarDeleteBtn").disabled = selected.size === 0;
+    document.getElementById("toolbarEditBtn").disabled = selected.size !== 1;
+  }
+
+  function editSelected() {
+    if (selected.size !== 1) return;
+    const id = Array.from(selected)[0];
+    openEditor("edit", id);
+  }
+
+  function batchDelete() {
+    if (!selected.size) return;
+    openConfirm({
+      type: "danger",
+      title: "批量删除商品",
+      text: `确定要删除选中的 ${selected.size} 条商品价格信息吗？删除后不可恢复。`,
+      confirmText: "确认删除",
+      onConfirm: () => {
+        allProducts.filter(p => selected.has(p.id)).forEach(p => addLog("删除", p, {...p}, null));
+        allProducts = allProducts.filter(p => !selected.has(p.id));
+        filtered = filtered.filter(p => !selected.has(p.id));
+        selected.clear();
+        renderTable();
+        showToast("已删除选中的商品信息");
+      }
+    });
+  }
+
+  // ─── Filter ───
+  function applyFilter() {
+    const name = document.getElementById("fName").value.trim();
+    const code = document.getElementById("fCode").value.trim();
+    const type = document.getElementById("fType").value;
+    const subType = document.getElementById("fSubType").value;
+    const spec = document.getElementById("fSpec").value.trim();
+    const min = parseFloat(document.getElementById("fPriceMin").value);
+    const max = parseFloat(document.getElementById("fPriceMax").value);
+    const brand = document.getElementById("fBrand").value.trim();
+
+    filtered = allProducts.filter(p => {
+      if (name && !p.name.includes(name)) return false;
+      if (code && !p.code.toLowerCase().includes(code.toLowerCase())) return false;
+      if (type && p.type !== type) return false;
+      if (subType && p.subType !== subType) return false;
+      if (spec && !p.spec.includes(spec)) return false;
+      if (!isNaN(min) && Number(p.price) < min) return false;
+      if (!isNaN(max) && Number(p.price) > max) return false;
+      if (brand && !(p.brands||[]).some(b => b.includes(brand))) return false;
+      return true;
+    });
+    currentPage = 1;
+    renderTable();
+  }
+
+  function resetFilter() {
+    ["fName","fCode","fSpec","fPriceMin","fPriceMax","fBrand"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("fType").value = "";
+    refreshFilterSubTypeOptions();
+    filtered = allProducts.slice();
+    currentPage = 1;
+    renderTable();
+  }
+
+  function prevPage() { if (currentPage > 1) { currentPage--; renderTable(); } }
+  function nextPage() { const max = Math.ceil(filtered.length/pageSize); if (currentPage < max) { currentPage++; renderTable(); } }
+
+  // ─── Editor Modal ───
+  let editingProductId = null;
+  function selectType(el) {
+    document.querySelectorAll("#typeSelector .tag-opt").forEach(o => o.classList.remove("selected"));
+    el.classList.add("selected");
+    refreshEditorSubTypeOptions(el.textContent, null);
+  }
+
+  function toggleBrandOpt(el) { el.classList.toggle("selected"); }
+
+  function renderBrandSelector(selectedBrands) {
+    const container = document.getElementById("brandSelector");
+    container.innerHTML = brands.map(b =>
+      `<div class="tag-opt${(selectedBrands||[]).includes(b)?' selected':''}" onclick="toggleBrandOpt(this)">${b}</div>`
+    ).join("");
+  }
+
+  function addCustomBrand() {
+    const input = document.getElementById("pBrandCustom");
+    const val = input.value.trim();
+    if (!val) return;
+    const currentSelected = Array.from(document.querySelectorAll("#brandSelector .tag-opt.selected")).map(o => o.textContent);
+    if (!brands.includes(val)) brands.push(val);
+    renderBrandSelector([...currentSelected, val]);
+    input.value = "";
+  }
+
+  function openEditor(mode, id) {
+    refreshTypeOptions();
+    document.getElementById("editorOverlay").classList.add("open");
+    const title = document.getElementById("editorTitle");
+    const sub = document.getElementById("editorSub");
+    const notice = document.getElementById("collabNotice");
+    notice.style.display = "none";
+    editingProductId = null;
+
+    if (mode === "edit") {
+      const p = allProducts.find(x => x.id === id);
+      editingProductId = id;
+      title.textContent = "编辑商品：" + p.name;
+      sub.textContent = "物资编码：" + p.code;
+      document.getElementById("pName").value = p.name;
+      document.getElementById("pCode").value = p.code;
+      document.getElementById("pSpec").value = p.spec;
+      renderBrandSelector(p.brands || []);
+      document.getElementById("pPrice").value = p.price;
+      document.getElementById("pTaxRate").value = p.taxRate;
+      document.getElementById("pUnit").value = p.unit;
+      document.getElementById("pRemark").value = p.remark;
+      document.querySelectorAll("#typeSelector .tag-opt").forEach(o => {
+        o.classList.toggle("selected", o.textContent === p.type);
+      });
+      refreshEditorSubTypeOptions(p.type, p.subType);
+      const editor = editingMap[p.id];
+      if (editor) {
+        notice.style.display = "flex";
+        document.getElementById("collabNoticeText").textContent = `该商品当前由 ${editor.name} 正在编辑，保存可能产生冲突`;
+      }
+    } else {
+      title.textContent = "新建商品";
+      sub.textContent = "填写商品价格基础信息";
+      ["pName","pCode","pSpec","pPrice","pTaxRate","pUnit","pRemark"].forEach(id => document.getElementById(id).value = "");
+      document.querySelectorAll("#typeSelector .tag-opt").forEach(o => o.classList.remove("selected"));
+      document.getElementById("pSubType").innerHTML = '<option value="">请先选择商品类型</option>';
+      renderBrandSelector([]);
+    }
+  }
+
+  function closeEditor() {
+    document.getElementById("editorOverlay").classList.remove("open");
+  }
+
+  function saveProduct() {
+    const name = document.getElementById("pName").value.trim();
+    const code = document.getElementById("pCode").value.trim();
+    const typeEl = document.querySelector("#typeSelector .tag-opt.selected");
+    const price = document.getElementById("pPrice").value;
+
+    if (!name || !code || !typeEl || !price) {
+      showToast("请完整填写商品名称、物资编码、商品类型与参考含税单价");
+      return;
+    }
+
+    const data = {
+      name, code, type: typeEl.textContent,
+      subType: document.getElementById("pSubType").value,
+      spec: document.getElementById("pSpec").value.trim(),
+      brands: Array.from(document.querySelectorAll("#brandSelector .tag-opt.selected")).map(o => o.textContent),
+      price: parseFloat(price).toFixed(2),
+      taxRate: document.getElementById("pTaxRate").value || 13,
+      unit: document.getElementById("pUnit").value.trim() || "个",
+      remark: document.getElementById("pRemark").value.trim(),
+    };
+
+    if (editingProductId && currentRole === "purchaser") {
+      openConfirm({
+        type: "primary",
+        title: "提交价格调整申请",
+        text: `确定要提交对「${data.name}」的价格调整申请吗？提交后需等待管理员审核，审核通过后才会更新商品价格信息。`,
+        confirmText: "确认提交",
+        onConfirm: () => {
+          const p = allProducts.find(x => x.id === editingProductId);
+          const before = {...p};
+          const after = {...p, ...data};
+          submitPriceChangeRequest(p, before, after);
+          closeEditor();
+          showToast("变更信息已提交成功，请等待管理员审核");
+        }
+      });
+    } else if (editingProductId) {
+      openConfirm({
+        type: "primary",
+        title: "保存修改",
+        text: `确定要保存对「${data.name}」的修改吗？保存后将更新商品价格信息并记入操作日志。`,
+        confirmText: "确认保存",
+        onConfirm: () => {
+          const p = allProducts.find(x => x.id === editingProductId);
+          const before = {...p};
+          Object.assign(p, data);
+          addLog("编辑", p, before, {...p});
+          filtered = allProducts.slice();
+          closeEditor();
+          renderTable();
+          showToast("商品信息已更新");
+        }
+      });
+    } else {
+      openConfirm({
+        type: "primary",
+        title: "新建商品",
+        text: `确定要新建商品「${data.name}」吗？`,
+        confirmText: "确认新建",
+        onConfirm: () => {
+          const newId = Math.max(...allProducts.map(p=>p.id), 0) + 1;
+          const p = { id: newId, ...data };
+          allProducts.unshift(p);
+          addLog("新建", p, null, {...p});
+          filtered = allProducts.slice();
+          closeEditor();
+          renderTable();
+          showToast("商品已新建");
+        }
+      });
+    }
+  }
+
+  // ─── Import / Export ───
+  function openImportModal() {
+    document.getElementById("importOverlay").classList.add("open");
+    document.getElementById("uploadResult").style.display = "none";
+  }
+  function closeImportModal() { document.getElementById("importOverlay").classList.remove("open"); }
+  function downloadTemplate() {
+    const header = "序号,商品名称,商品类型,子分类,物资编码,规格参数,参考含税单价,税率,单位,品牌,备注\n";
+    const blob = new Blob(["﻿" + header], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "商品价格导入模板.csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("模板已下载");
+  }
+  function simulateUpload() {
+    const el = document.getElementById("uploadResult");
+    el.style.display = "flex";
+    document.getElementById("uploadResultText").textContent = "已识别文件：商品价格清单_06月.xlsx，共 86 条记录";
+  }
+  function confirmImport() {
+    closeImportModal();
+    logs.unshift({
+      id: logIdSeq++,
+      time: new Date().toISOString().slice(0,19).replace("T"," "),
+      operator: currentUserName(),
+      action: "导入",
+      productName: "批量导入",
+      productCode: "-",
+      before: null, after: null,
+      extra: "批量导入 86 条商品价格信息（文件：商品价格清单_06月.xlsx）",
+    });
+    showToast("导入成功，共新增/更新 86 条商品价格信息");
+  }
+  function exportData() {
+    showToast(`已导出 ${filtered.length} 条商品价格信息`);
+  }
+
+  // ─── Generic Confirm Modal ───
+  let pendingConfirmAction = null;
+
+  function openConfirm({ type = "primary", title = "确认操作", text = "确定要执行该操作吗？", confirmText = "确定", onConfirm }) {
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmText").textContent = text;
+    const icon = document.getElementById("confirmIcon");
+    const btn = document.getElementById("confirmActionBtn");
+    icon.className = "confirm-icon " + type;
+    icon.innerHTML = type === "danger"
+      ? `<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="11" fill="currentColor"/><rect x="9.7" y="5" width="2.6" height="9" rx="1.3" fill="#fff"/><rect x="9.7" y="15.6" width="2.6" height="2.6" rx="1.3" fill="#fff"/></svg>`
+      : `<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="11" fill="currentColor"/><text x="11" y="15.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial, sans-serif">?</text></svg>`;
+    btn.textContent = confirmText;
+    btn.className = "btn " + (type === "danger" ? "btn-danger" : "btn-primary");
+    pendingConfirmAction = onConfirm;
+    document.getElementById("confirmOverlay").classList.add("open");
+  }
+
+  function closeConfirm() {
+    document.getElementById("confirmOverlay").classList.remove("open");
+    pendingConfirmAction = null;
+  }
+
+  function runPendingConfirm() {
+    const action = pendingConfirmAction;
+    closeConfirm();
+    if (action) action();
+  }
+
+  // ─── Prompt Modal ───
+  let pendingPromptAction = null;
+  function openPrompt(title, label, defaultValue, onConfirm) {
+    document.getElementById("promptTitle").textContent = title;
+    document.getElementById("promptLabel").textContent = label;
+    document.getElementById("promptInput").value = defaultValue || "";
+    pendingPromptAction = onConfirm;
+    document.getElementById("promptOverlay").classList.add("open");
+    setTimeout(() => document.getElementById("promptInput").focus(), 50);
+  }
+  function closePrompt() {
+    document.getElementById("promptOverlay").classList.remove("open");
+    pendingPromptAction = null;
+  }
+  function confirmPrompt() {
+    const val = document.getElementById("promptInput").value.trim();
+    if (!val) { showToast("请输入名称"); return; }
+    const action = pendingPromptAction;
+    closePrompt();
+    if (action) action(val);
+  }
+
+  // ─── Toast ───
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    document.getElementById("toastMsg").textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2800);
+  }
+
+  // ─── Operation Log Page ───
+  let filteredLogs = [];
+  const logActionClass = { "新建":"log-action-green", "编辑":"log-action-blue", "删除":"log-action-red", "导入":"log-action-amber" };
+  const operatorColors = { "张伟":"#2563EB", "王芳":"#7C3AED", "李明":"#059669", "陈思":"#D97706", "李小帅":"#0E7490" };
+
+  function buildDiffRows(log) {
+    if (log.action === "导入") return `<div class="log-empty-diff">${log.extra}</div>`;
+    const fields = ["name","type","subType","code","spec","price","taxRate","unit","brands","remark"];
+    if (log.action === "新建") {
+      const after = log.after;
+      return `<table class="diff-table"><thead><tr><th class="diff-field">字段</th><th>新建内容</th></tr></thead><tbody>
+        ${fields.map(f => `<tr><td class="diff-field">${fieldLabels[f]}</td><td class="diff-after">${fmtVal(f, after[f])}</td></tr>`).join("")}
+      </tbody></table>`;
+    }
+    if (log.action === "删除") {
+      const before = log.before;
+      return `<table class="diff-table"><thead><tr><th class="diff-field">字段</th><th>删除前内容</th></tr></thead><tbody>
+        ${fields.map(f => `<tr><td class="diff-field">${fieldLabels[f]}</td><td class="diff-before">${fmtVal(f, before[f])}</td></tr>`).join("")}
+      </tbody></table>`;
+    }
+    const rows = fields.map(f => {
+      const b = log.before ? log.before[f] : undefined;
+      const a = log.after ? log.after[f] : undefined;
+      const changed = String(b) !== String(a);
+      return `<tr class="${changed?'changed':''}">
+        <td class="diff-field">${fieldLabels[f]}</td>
+        <td class="diff-before">${fmtVal(f, b)}</td>
+        <td class="diff-after">${fmtVal(f, a)}</td>
+      </tr>`;
+    });
+    return `<table class="diff-table"><thead><tr><th class="diff-field">字段</th><th>变更前</th><th>变更后</th></tr></thead><tbody>
+      ${rows.join("")}
+    </tbody></table>`;
+  }
+
+  function renderLogs() {
+    const tbody = document.getElementById("logTableBody");
+    document.getElementById("logCount").textContent = `共 ${filteredLogs.length} 条记录`;
+    if (!filteredLogs.length) {
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-icon" style="font-size:28px;">🕒</div>暂无匹配的操作记录</div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = filteredLogs.map(log => {
+      const cls = logActionClass[log.action] || "log-action-blue";
+      const color = operatorColors[log.operator] || "#64748B";
+      return `<tr>
+        <td class="log-time">${log.time}</td>
+        <td><div class="log-operator">${log.operator}</div></td>
+        <td><span class="tag ${cls}">${log.action}</span></td>
+        <td>
+          <div class="log-product-name">${log.productName}</div>
+          ${log.productCode && log.productCode !== "-" ? `<div class="log-product-code">${log.productCode}</div>` : ""}
+        </td>
+        <td><span class="diff-toggle" onclick="toggleDiff(this, ${log.id})">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 1l4 4-4 4"/></svg>
+          查看详情
+        </span></td>
+      </tr>
+      <tr class="diff-row" id="diffRow${log.id}" style="display:none;"><td colspan="5">${buildDiffRows(log)}</td></tr>`;
+    }).join("");
+  }
+
+  function toggleDiff(el, id) {
+    const row = document.getElementById("diffRow" + id);
+    const open = row.style.display !== "none";
+    row.style.display = open ? "none" : "";
+    el.classList.toggle("open", !open);
+    el.lastChild.textContent = open ? " 查看详情" : " 收起详情";
+  }
+
+  function applyLogFilter() {
+    const operator = document.getElementById("lOperator").value.trim();
+    const action = document.getElementById("lAction").value;
+    const product = document.getElementById("lProduct").value.trim().toLowerCase();
+    filteredLogs = logs.filter(log => {
+      if (operator && !log.operator.includes(operator)) return false;
+      if (action && log.action !== action) return false;
+      if (product && !(log.productName.toLowerCase().includes(product) || (log.productCode||"").toLowerCase().includes(product))) return false;
+      return true;
+    });
+    renderLogs();
+  }
+
+  function resetLogFilter() {
+    document.getElementById("lOperator").value = "";
+    document.getElementById("lAction").value = "";
+    document.getElementById("lProduct").value = "";
+    filteredLogs = logs.slice();
+    renderLogs();
+  }
+
+  // ─── Category Maintenance Page ───
+  function renderCategoryTree() {
+    const wrap = document.getElementById("catTree");
+    if (!categoryTree.length) {
+      wrap.innerHTML = `<div class="empty-state"><div class="empty-icon" style="font-size:28px;">📂</div>暂无分类，点击右上角"新增一级分类"开始创建</div>`;
+      return;
+    }
+    wrap.innerHTML = categoryTree.map(n => renderCatNode(n)).join("");
+  }
+
+  function renderCatNode(node) {
+    const hasChildren = node.children.length > 0;
+    const childrenHtml = hasChildren
+      ? `<div class="cat-children" style="display:${node.collapsed?'none':'block'}">${node.children.map(c => renderCatNode(c)).join("")}</div>`
+      : "";
+    return `<div class="cat-node">
+      <div class="cat-row">
+        <span class="cat-toggle${hasChildren ? (node.collapsed?'':' expanded') : ' leaf'}" onclick="toggleCatNode(${node.id})">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 1l4 4-4 4"/></svg>
+        </span>
+        ${hasChildren ? "" : '<span class="cat-dot"></span>'}
+        <span class="cat-name">${node.name}</span>
+        <span class="cat-count">${hasChildren ? node.children.length + " 项" : ""}</span>
+        <span class="cat-actions">
+          <button class="cat-action-btn" title="添加下级" onclick="addCatChild(${node.id})">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 2.5v8M2.5 6.5h8"/></svg>
+          </button>
+          <button class="cat-action-btn" title="重命名" onclick="renameCatNode(${node.id})">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.7 2.3l2 2-6.6 6.6H2v-2.1l6.7-6.5z"/><path d="M7.3 3.7l2 2"/></svg>
+          </button>
+          <button class="cat-action-btn danger" title="删除" onclick="deleteCatNode(${node.id})">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.3 3.7h8.4"/><path d="M5.2 3.7V2.3a.9.9 0 01.9-.9h1.8a.9.9 0 01.9.9v1.4"/><path d="M3.4 3.7l.5 6.6a.9.9 0 00.9.8h3.4a.9.9 0 00.9-.8l.5-6.6"/><path d="M5.6 5.7v3.4M7.4 5.7v3.4"/></svg>
+          </button>
+        </span>
+      </div>
+      ${childrenHtml}
+    </div>`;
+  }
+
+  function toggleCatNode(id) {
+    const node = findCatNode(id);
+    if (!node || !node.children.length) return;
+    node.collapsed = !node.collapsed;
+    renderCategoryTree();
+  }
+
+  function addRootCategory() {
+    openPrompt("新增一级分类", "分类名称", "", (val) => {
+      categoryTree.push({ id: catIdSeq++, name: val, collapsed: true, children: [] });
+      renderCategoryTree();
+      refreshTypeOptions();
+      showToast("已新增一级分类：" + val);
+    });
+  }
+
+  function addCatChild(parentId) {
+    const parent = findCatNode(parentId);
+    if (!parent) return;
+    openPrompt(`在「${parent.name}」下新增下级分类`, "分类名称", "", (val) => {
+      parent.children.push({ id: catIdSeq++, name: val, collapsed: true, children: [] });
+      parent.collapsed = false;
+      renderCategoryTree();
+      refreshTypeOptions();
+      showToast("已新增下级分类：" + val);
+    });
+  }
+
+  function renameCatNode(id) {
+    const node = findCatNode(id);
+    if (!node) return;
+    openPrompt("重命名分类", "分类名称", node.name, (val) => {
+      node.name = val;
+      renderCategoryTree();
+      refreshTypeOptions();
+      showToast("分类已重命名为：" + val);
+    });
+  }
+
+  function deleteCatNode(id) {
+    const node = findCatNode(id);
+    if (!node) return;
+    openConfirm({
+      type: "danger",
+      title: "删除分类",
+      text: `确定要删除「${node.name}」吗？${node.children.length ? "其下所有下级分类也将一并删除。" : ""}`,
+      confirmText: "确认删除",
+      onConfirm: () => {
+        const parentArr = findCatParentArray(id);
+        const idx = parentArr.findIndex(n => n.id === id);
+        if (idx > -1) parentArr.splice(idx, 1);
+        renderCategoryTree();
+        refreshTypeOptions();
+        showToast("分类已删除");
+      }
+    });
+  }
+
+  // ─── Init ───
+  refreshTypeOptions();
+  renderTable();
+  updateApprovalBadge();
+</script>
+</body>
+</html>
